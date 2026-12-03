@@ -1,0 +1,440 @@
+{
+  "registry_id": "RRAP-FORMULA-REGISTRY",
+  "registry_version": "0.1",
+  "protocol": "RRAP",
+  "protocol_version": "0.1",
+  "description": "Immutable formula profiles for reproducible reasoning resource calculation and historical accounting verification.",
+  "canonicalization": "RP-CANON-001",
+  "hash_algorithm": "sha256",
+  "default_profiles": {
+    "RP-E": {
+      "profile_id": "RP-E-001",
+      "profile_version": "1.0.0"
+    },
+    "RP-I": {
+      "profile_id": "RP-I-001",
+      "profile_version": "1.0.0"
+    },
+    "RP-J": {
+      "profile_id": "RP-J-001",
+      "profile_version": "1.0.0"
+    }
+  },
+  "profiles": [
+    {
+      "protocol": "RP-FORMULA",
+      "version": "0.1",
+      "profile_id": "RP-E-001",
+      "profile_version": "1.0.0",
+      "indicator": "RP-E",
+      "classification": "experimental",
+      "description": "Experimental additive token and tool resource index",
+      "required_inputs": [
+        {
+          "field": "input_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "visible_output_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "reasoning_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "tool_calls",
+          "unit": "count"
+        }
+      ],
+      "coefficients": {
+        "w_input": "1",
+        "w_output": "2",
+        "w_reasoning": "3",
+        "w_tool_call": "50"
+      },
+      "expression": {
+        "op": "add",
+        "args": [
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "coefficient": "w_input"
+              },
+              {
+                "field": "input_tokens"
+              }
+            ]
+          },
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "coefficient": "w_output"
+              },
+              {
+                "field": "visible_output_tokens"
+              }
+            ]
+          },
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "coefficient": "w_reasoning"
+              },
+              {
+                "field": "reasoning_tokens"
+              }
+            ]
+          },
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "coefficient": "w_tool_call"
+              },
+              {
+                "field": "tool_calls"
+              }
+            ]
+          }
+        ]
+      },
+      "arithmetic": {
+        "precision": 34,
+        "rounding": "ROUND_HALF_EVEN",
+        "output_scale": 6,
+        "emin": -999,
+        "emax": 999
+      },
+      "missing_value_policy": "strict",
+      "division_by_zero_policy": "unavailable",
+      "output_unit": "RP-E",
+      "aggregation_policy": "additive",
+      "calibration_scope": {
+        "scope_id": "experimental-reference",
+        "status": "uncalibrated",
+        "description": "Synthetic reference coefficients for deterministic testing"
+      },
+      "normalization_version": "RP-NORM-001"
+    },
+    {
+      "protocol": "RP-FORMULA",
+      "version": "0.1",
+      "profile_id": "RP-I-001",
+      "profile_version": "1.0.0",
+      "indicator": "RP-I",
+      "classification": "experimental",
+      "description": "Experimental multiplicative resource activity index",
+      "required_inputs": [
+        {
+          "field": "input_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "visible_output_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "reasoning_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "accelerator_seconds",
+          "unit": "device-second"
+        },
+        {
+          "field": "latency_ms",
+          "unit": "ms"
+        },
+        {
+          "field": "tool_calls",
+          "unit": "count"
+        }
+      ],
+      "coefficients": {
+        "token_reference": "1000",
+        "accelerator_reference": "1",
+        "latency_reference": "1000",
+        "tool_reference": "10"
+      },
+      "expression": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "divide",
+            "args": [
+              {
+                "op": "add",
+                "args": [
+                  {
+                    "field": "input_tokens"
+                  },
+                  {
+                    "field": "visible_output_tokens"
+                  },
+                  {
+                    "field": "reasoning_tokens"
+                  }
+                ]
+              },
+              {
+                "coefficient": "token_reference"
+              }
+            ]
+          },
+          {
+            "op": "divide",
+            "args": [
+              {
+                "field": "accelerator_seconds"
+              },
+              {
+                "coefficient": "accelerator_reference"
+              }
+            ]
+          },
+          {
+            "op": "divide",
+            "args": [
+              {
+                "field": "latency_ms"
+              },
+              {
+                "coefficient": "latency_reference"
+              }
+            ]
+          },
+          {
+            "op": "add",
+            "args": [
+              {
+                "constant": "1"
+              },
+              {
+                "op": "divide",
+                "args": [
+                  {
+                    "field": "tool_calls"
+                  },
+                  {
+                    "coefficient": "tool_reference"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "arithmetic": {
+        "precision": 34,
+        "rounding": "ROUND_HALF_EVEN",
+        "output_scale": 6,
+        "emin": -999,
+        "emax": 999
+      },
+      "missing_value_policy": "strict",
+      "division_by_zero_policy": "unavailable",
+      "output_unit": "RP-I",
+      "aggregation_policy": "non_additive",
+      "calibration_scope": {
+        "scope_id": "experimental-reference",
+        "status": "uncalibrated",
+        "description": "Synthetic reference factors for experimental activity analysis"
+      },
+      "normalization_version": "RP-NORM-001"
+    },
+    {
+      "protocol": "RP-FORMULA",
+      "version": "0.1",
+      "profile_id": "RP-J-001",
+      "profile_version": "1.0.0",
+      "indicator": "RP-J",
+      "classification": "physical",
+      "description": "Pass-through energy observation expressed in joules",
+      "required_inputs": [
+        {
+          "field": "energy_joule",
+          "unit": "J"
+        }
+      ],
+      "coefficients": {},
+      "expression": {
+        "field": "energy_joule"
+      },
+      "arithmetic": {
+        "precision": 34,
+        "rounding": "ROUND_HALF_EVEN",
+        "output_scale": 6,
+        "emin": -999,
+        "emax": 999
+      },
+      "missing_value_policy": "strict",
+      "division_by_zero_policy": "unavailable",
+      "output_unit": "J",
+      "aggregation_policy": "additive",
+      "calibration_scope": {
+        "scope_id": "physical-energy",
+        "status": "not_applicable",
+        "description": "Direct representation of supplied energy observations"
+      },
+      "normalization_version": "RP-NORM-001"
+    },
+    {
+      "protocol": "RP-FORMULA",
+      "version": "0.1",
+      "profile_id": "RP-E-001",
+      "profile_version": "1.1.0",
+      "indicator": "RP-E",
+      "classification": "experimental",
+      "description": "Experimental version-change profile for historical reproducibility testing",
+      "required_inputs": [
+        {
+          "field": "input_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "visible_output_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "reasoning_tokens",
+          "unit": "token"
+        },
+        {
+          "field": "tool_calls",
+          "unit": "count"
+        }
+      ],
+      "coefficients": {
+        "w_input": "1",
+        "w_output": "2.5",
+        "w_reasoning": "4",
+        "w_tool_call": "50"
+      },
+      "expression": {
+        "op": "add",
+        "args": [
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "coefficient": "w_input"
+              },
+              {
+                "field": "input_tokens"
+              }
+            ]
+          },
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "coefficient": "w_output"
+              },
+              {
+                "field": "visible_output_tokens"
+              }
+            ]
+          },
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "coefficient": "w_reasoning"
+              },
+              {
+                "field": "reasoning_tokens"
+              }
+            ]
+          },
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "coefficient": "w_tool_call"
+              },
+              {
+                "field": "tool_calls"
+              }
+            ]
+          }
+        ]
+      },
+      "arithmetic": {
+        "precision": 34,
+        "rounding": "ROUND_HALF_EVEN",
+        "output_scale": 6,
+        "emin": -999,
+        "emax": 999
+      },
+      "missing_value_policy": "strict",
+      "division_by_zero_policy": "unavailable",
+      "output_unit": "RP-E",
+      "aggregation_policy": "additive",
+      "calibration_scope": {
+        "scope_id": "experimental-reference",
+        "status": "uncalibrated",
+        "description": "Synthetic reference coefficients for historical version-change testing"
+      },
+      "normalization_version": "RP-NORM-001"
+    }
+  ],
+  "profile_lifecycle": [
+    {
+      "profile_id": "RP-E-001",
+      "profile_version": "1.0.0",
+      "status": "active",
+      "usage": "default_reference",
+      "previous_version": null
+    },
+    {
+      "profile_id": "RP-I-001",
+      "profile_version": "1.0.0",
+      "status": "active",
+      "usage": "default_reference",
+      "previous_version": null
+    },
+    {
+      "profile_id": "RP-J-001",
+      "profile_version": "1.0.0",
+      "status": "active",
+      "usage": "default_reference",
+      "previous_version": null
+    },
+    {
+      "profile_id": "RP-E-001",
+      "profile_version": "1.1.0",
+      "status": "test_only",
+      "usage": "historical_reproducibility_test",
+      "previous_version": "1.0.0"
+    }
+  ],
+  "registry_policy": {
+    "identity_fields": [
+      "profile_id",
+      "profile_version"
+    ],
+    "immutable_profile_definitions": true,
+    "allow_identical_replay": true,
+    "reject_conflicting_identity": true,
+    "preserve_historical_versions": true,
+    "allow_automatic_latest_version_selection": false,
+    "allow_implicit_profile_conversion": false,
+    "allow_mixed_profile_aggregation": false,
+    "allow_test_profile_as_default": false,
+    "hash_scope": "individual_profile_object",
+    "lifecycle_metadata_in_profile_hash": false
+  },
+  "limitations": [
+    "RP-E coefficients are synthetic and have not been empirically calibrated.",
+    "RP-I factors are synthetic and do not measure reasoning quality.",
+    "RP-I is non-additive and must not enter the standard resource balance.",
+    "RP-J preserves supplied energy observations and does not independently verify measurement accuracy.",
+    "Different profile versions must remain separate accounting bases.",
+    "RP-E-001 version 1.1.0 is a historical reproducibility test profile and is not the default profile.",
+    "Registry metadata does not independently establish observation authenticity or scientific validity."
+  ]
+}
