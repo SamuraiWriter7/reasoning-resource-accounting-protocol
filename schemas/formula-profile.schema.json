@@ -1,0 +1,738 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rrap:schema:formula-profile:0.1",
+  "title": "RRAP Formula Profile",
+  "description": "RP-FORMULA v0.1 deterministic and versioned resource calculation profile schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "version",
+    "profile_id",
+    "profile_version",
+    "indicator",
+    "classification",
+    "description",
+    "required_inputs",
+    "coefficients",
+    "expression",
+    "arithmetic",
+    "missing_value_policy",
+    "division_by_zero_policy",
+    "output_unit",
+    "aggregation_policy",
+    "calibration_scope",
+    "normalization_version"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "RP-FORMULA"
+    },
+    "version": {
+      "const": "0.1"
+    },
+    "profile_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "profile_version": {
+      "$ref": "#/$defs/profile_version"
+    },
+    "indicator": {
+      "type": "string",
+      "enum": [
+        "RP-E",
+        "RP-I",
+        "RP-J"
+      ]
+    },
+    "classification": {
+      "type": "string",
+      "enum": [
+        "experimental",
+        "calibrated",
+        "physical"
+      ]
+    },
+    "description": {
+      "$ref": "#/$defs/non_empty_string"
+    },
+    "required_inputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/required_input"
+      }
+    },
+    "coefficients": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/coefficient_name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/decimal_string"
+      }
+    },
+    "expression": {
+      "$ref": "#/$defs/expression_node"
+    },
+    "arithmetic": {
+      "$ref": "#/$defs/arithmetic"
+    },
+    "missing_value_policy": {
+      "const": "strict"
+    },
+    "division_by_zero_policy": {
+      "type": "string",
+      "enum": [
+        "unavailable",
+        "reject"
+      ]
+    },
+    "output_unit": {
+      "type": "string",
+      "enum": [
+        "RP-E",
+        "RP-I",
+        "J"
+      ]
+    },
+    "aggregation_policy": {
+      "type": "string",
+      "enum": [
+        "additive",
+        "non_additive"
+      ]
+    },
+    "calibration_scope": {
+      "$ref": "#/$defs/calibration_scope"
+    },
+    "normalization_version": {
+      "const": "RP-NORM-001"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "indicator": {
+            "const": "RP-E"
+          }
+        },
+        "required": [
+          "indicator"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output_unit": {
+            "const": "RP-E"
+          },
+          "classification": {
+            "enum": [
+              "experimental",
+              "calibrated"
+            ]
+          },
+          "aggregation_policy": {
+            "const": "additive"
+          },
+          "calibration_scope": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "uncalibrated",
+                  "calibrated"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "indicator": {
+            "const": "RP-I"
+          }
+        },
+        "required": [
+          "indicator"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output_unit": {
+            "const": "RP-I"
+          },
+          "classification": {
+            "enum": [
+              "experimental",
+              "calibrated"
+            ]
+          },
+          "aggregation_policy": {
+            "const": "non_additive"
+          },
+          "calibration_scope": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "uncalibrated",
+                  "calibrated"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "indicator": {
+            "const": "RP-J"
+          }
+        },
+        "required": [
+          "indicator"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output_unit": {
+            "const": "J"
+          },
+          "classification": {
+            "const": "physical"
+          },
+          "aggregation_policy": {
+            "const": "additive"
+          },
+          "calibration_scope": {
+            "properties": {
+              "status": {
+                "const": "not_applicable"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "classification": {
+            "const": "experimental"
+          }
+        },
+        "required": [
+          "classification"
+        ]
+      },
+      "then": {
+        "properties": {
+          "calibration_scope": {
+            "properties": {
+              "status": {
+                "const": "uncalibrated"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "classification": {
+            "const": "calibrated"
+          }
+        },
+        "required": [
+          "classification"
+        ]
+      },
+      "then": {
+        "properties": {
+          "calibration_scope": {
+            "required": [
+              "evidence_ref"
+            ],
+            "properties": {
+              "status": {
+                "const": "calibrated"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "profile_id": {
+            "const": "RP-E-001"
+          },
+          "profile_version": {
+            "const": "1.0.0"
+          }
+        },
+        "required": [
+          "profile_id",
+          "profile_version"
+        ]
+      },
+      "then": {
+        "properties": {
+          "indicator": {
+            "const": "RP-E"
+          },
+          "classification": {
+            "const": "experimental"
+          },
+          "division_by_zero_policy": {
+            "const": "unavailable"
+          },
+          "coefficients": {
+            "const": {
+              "w_input": "1",
+              "w_output": "2",
+              "w_reasoning": "3",
+              "w_tool_call": "50"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "profile_id": {
+            "const": "RP-I-001"
+          },
+          "profile_version": {
+            "const": "1.0.0"
+          }
+        },
+        "required": [
+          "profile_id",
+          "profile_version"
+        ]
+      },
+      "then": {
+        "properties": {
+          "indicator": {
+            "const": "RP-I"
+          },
+          "classification": {
+            "const": "experimental"
+          },
+          "division_by_zero_policy": {
+            "const": "unavailable"
+          },
+          "coefficients": {
+            "const": {
+              "token_reference": "1000",
+              "accelerator_reference": "1",
+              "latency_reference": "1000",
+              "tool_reference": "10"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "profile_id": {
+            "const": "RP-J-001"
+          },
+          "profile_version": {
+            "const": "1.0.0"
+          }
+        },
+        "required": [
+          "profile_id",
+          "profile_version"
+        ]
+      },
+      "then": {
+        "properties": {
+          "indicator": {
+            "const": "RP-J"
+          },
+          "classification": {
+            "const": "physical"
+          },
+          "division_by_zero_policy": {
+            "const": "unavailable"
+          },
+          "required_inputs": {
+            "const": [
+              {
+                "field": "energy_joule",
+                "unit": "J"
+              }
+            ]
+          },
+          "coefficients": {
+            "const": {}
+          },
+          "expression": {
+            "const": {
+              "field": "energy_joule"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "non_empty_string": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "profile_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "core_metric": {
+      "type": "string",
+      "enum": [
+        "input_tokens",
+        "visible_output_tokens",
+        "reasoning_tokens",
+        "latency_ms",
+        "tool_calls",
+        "accelerator_seconds",
+        "energy_joule"
+      ]
+    },
+    "metric_unit": {
+      "type": "string",
+      "enum": [
+        "token",
+        "ms",
+        "count",
+        "device-second",
+        "J"
+      ]
+    },
+    "decimal_string": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+    },
+    "coefficient_name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "required_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "unit"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/core_metric"
+        },
+        "unit": {
+          "$ref": "#/$defs/metric_unit"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "enum": [
+                  "input_tokens",
+                  "visible_output_tokens",
+                  "reasoning_tokens"
+                ]
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "token"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "latency_ms"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "ms"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "tool_calls"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "count"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "accelerator_seconds"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "device-second"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "energy_joule"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "J"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "field_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/core_metric"
+        }
+      }
+    },
+    "coefficient_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coefficient"
+      ],
+      "properties": {
+        "coefficient": {
+          "$ref": "#/$defs/coefficient_name"
+        }
+      }
+    },
+    "constant_node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "constant"
+      ],
+      "properties": {
+        "constant": {
+          "$ref": "#/$defs/decimal_string"
+        }
+      }
+    },
+    "variadic_operator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "args"
+      ],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "add",
+            "multiply"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/expression_node"
+          }
+        }
+      }
+    },
+    "binary_operator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "args"
+      ],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "subtract",
+            "divide"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/expression_node"
+          }
+        }
+      }
+    },
+    "expression_node": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/field_reference"
+        },
+        {
+          "$ref": "#/$defs/coefficient_reference"
+        },
+        {
+          "$ref": "#/$defs/constant_node"
+        },
+        {
+          "$ref": "#/$defs/variadic_operator"
+        },
+        {
+          "$ref": "#/$defs/binary_operator"
+        }
+      ]
+    },
+    "arithmetic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "precision",
+        "rounding",
+        "output_scale",
+        "emin",
+        "emax"
+      ],
+      "properties": {
+        "precision": {
+          "const": 34
+        },
+        "rounding": {
+          "const": "ROUND_HALF_EVEN"
+        },
+        "output_scale": {
+          "const": 6
+        },
+        "emin": {
+          "const": -999
+        },
+        "emax": {
+          "const": 999
+        }
+      }
+    },
+    "calibration_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope_id",
+        "status",
+        "description"
+      ],
+      "properties": {
+        "scope_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "uncalibrated",
+            "calibrated",
+            "not_applicable"
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "evidence_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "calibrated"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "evidence_ref"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
