@@ -1,0 +1,871 @@
+{
+  "fixture_id": "RRAP-FIXTURE-010",
+  "fixture_type": "invalid_event",
+  "protocol": "RRAP",
+  "version": "0.1",
+  "description": "Verify rejection of structurally invalid observations, inconsistent measurement states, invalid resource units, temporal contradictions, execution hierarchy violations and invalid correction lineage.",
+  "references": {
+    "basic_observation_file": "examples/basic-event.json",
+    "agent_observation_file": "examples/agent-event.json",
+    "unknown_observation_file": "examples/unknown-resource.json",
+    "failed_observation_file": "examples/failed-event.json",
+    "adjustment_fixture_file": "examples/ledger-adjustment.json",
+    "schema_file": "schemas/reasoning-event.schema.json"
+  },
+  "execution_policy": {
+    "run_cases_independently": true,
+    "deep_copy_baseline_before_each_case": true,
+    "preserve_original_files": true,
+    "require_valid_baseline_before_mutation": true,
+    "validate_json_before_schema": true,
+    "validate_schema_before_semantics": true,
+    "reject_invalid_observation_before_calculation": true,
+    "allow_automatic_value_repair": false,
+    "allow_unknown_to_zero_conversion": false,
+    "allow_implicit_unit_conversion": false,
+    "allow_invalid_event_registration": false,
+    "allow_invalid_event_ledger_admission": false
+  },
+  "mutation_policy": {
+    "operation": "deep_merge",
+    "replace_arrays": true,
+    "preserve_unspecified_fields": true,
+    "remove_fields_after_overrides": true,
+    "remove_field_path_format": "JSON Pointer",
+    "mutate_original_files": false
+  },
+  "cases": [
+    {
+      "case_id": "INVALID-001",
+      "category": "negative_resource_value",
+      "description": "Reject a negative input token count.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "input_tokens": {
+            "value": -100
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E005",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-002",
+      "category": "unknown_with_numeric_value",
+      "description": "Reject an unknown measurement represented as numeric zero.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "reasoning_tokens": {
+            "value": 0,
+            "state": "unknown"
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E007",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-003",
+      "category": "measured_with_null_value",
+      "description": "Reject a measured resource whose value is null.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "tool_calls": {
+            "value": null,
+            "state": "measured"
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E007",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-004",
+      "category": "reported_with_null_value",
+      "description": "Reject a provider-reported resource whose value is null.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "input_tokens": {
+            "value": null,
+            "state": "provider_reported"
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E007",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-005",
+      "category": "invalid_measurement_state",
+      "description": "Reject an undefined measurement state.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "input_tokens": {
+            "state": "assumed"
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E006",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-006",
+      "category": "incompatible_unit",
+      "description": "Reject token consumption expressed in joules.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "input_tokens": {
+            "unit": "J"
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E008",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-007",
+      "category": "implicit_unit_conversion",
+      "description": "Reject latency expressed in seconds instead of the required milliseconds.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "latency_ms": {
+            "value": 5,
+            "unit": "s"
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E008",
+        "automatic_conversion_allowed": false,
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-008",
+      "category": "fractional_token_count",
+      "description": "Reject a fractional token count.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "input_tokens": {
+            "value": 1000.5
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E005",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-009",
+      "category": "boolean_resource_value",
+      "description": "Reject a boolean represented as a resource count.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "tool_calls": {
+            "value": true
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E005",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-010",
+      "category": "string_resource_value",
+      "description": "Reject a numeric string where a JSON number is required.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "input_tokens": {
+            "value": "1000"
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E005",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-011",
+      "category": "missing_core_metric",
+      "description": "Reject an observation that omits a mandatory core metric.",
+      "source": "examples/basic-event.json",
+      "remove_fields": [
+        "/metrics/reasoning_tokens"
+      ],
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E004",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-012",
+      "category": "missing_estimation_method",
+      "description": "Reject an estimated resource without a documented estimation method.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "reasoning_tokens": {
+            "value": 200,
+            "state": "estimated"
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E012",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-013",
+      "category": "missing_energy_boundary",
+      "description": "Reject a known energy observation without its required energy boundary.",
+      "source": "examples/agent-event.json",
+      "overrides": {
+        "measurement_semantics": {
+          "energy_boundary": null
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E009",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-014",
+      "category": "missing_measurement_provenance",
+      "description": "Reject a locally measured metric whose measurement source differs from the event source but whose provenance is omitted.",
+      "source": "examples/basic-event.json",
+      "remove_fields": [
+        "/metrics/latency_ms/provenance"
+      ],
+      "trusted_test_context": {
+        "metric": "latency_ms",
+        "actual_source_id": "monitor://local-runtime",
+        "event_source_id": "provider://example"
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "error_code": "RPLOG-E016",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-015",
+      "category": "invalid_timestamp_format",
+      "description": "Reject a timestamp that does not use the required UTC Z representation.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "timestamp": "2026-12-03T09:00:05+09:00"
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E011",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-016",
+      "category": "invalid_calendar_date",
+      "description": "Reject a timestamp containing a nonexistent calendar date.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "timestamp": "2026-02-30T00:00:05Z"
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "acceptable_validation_layers": [
+          "schema",
+          "semantic"
+        ],
+        "error_code": "RPLOG-E011",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-017",
+      "category": "invalid_execution_interval",
+      "description": "Reject an execution whose end time precedes its start time.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "execution": {
+          "started_at": "2026-12-03T00:00:05Z",
+          "ended_at": "2026-12-03T00:00:00Z"
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "error_code": "RPLOG-E011",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-018",
+      "category": "invalid_observation_interval",
+      "description": "Reject an observation boundary whose end precedes its beginning.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "boundary": {
+          "observed_from": "2026-12-03T00:00:05Z",
+          "observed_until": "2026-12-03T00:00:00Z"
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "acceptable_error_codes": [
+          "RPLOG-E009",
+          "RPLOG-E011"
+        ],
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-019",
+      "category": "self_parent_execution",
+      "description": "Reject an execution that identifies itself as its own parent.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "execution": {
+          "parent_execution_id": "exec-001"
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "error_code": "RPLOG-E010",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-020",
+      "category": "execution_hierarchy_cycle",
+      "description": "Reject a candidate that closes a cycle in the execution hierarchy.",
+      "context_records": [
+        {
+          "source": "examples/basic-event.json",
+          "overrides": {
+            "event_id": "evt-cycle-a",
+            "execution": {
+              "execution_id": "exec-cycle-a",
+              "parent_execution_id": "exec-cycle-b"
+            }
+          }
+        }
+      ],
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "event_id": "evt-cycle-b",
+        "execution": {
+          "execution_id": "exec-cycle-b",
+          "parent_execution_id": "exec-cycle-a"
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "error_code": "RPLOG-E010",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-021",
+      "category": "missing_correction_attributes",
+      "description": "Reject a correction event without its target reference and correction reason.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "event_type": "correction",
+        "event_id": "evt-invalid-correction-021"
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E004",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-022",
+      "category": "unresolved_correction_reference",
+      "description": "Reject a correction referencing an observation that does not exist in the available registry.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "event_type": "correction",
+        "event_id": "evt-invalid-correction-022",
+        "supersedes_event_id": "evt-nonexistent",
+        "correction_reason": "Synthetic unresolved correction reference"
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "error_code": "RPLOG-E013",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-023",
+      "category": "self_referencing_correction",
+      "description": "Reject a correction that supersedes itself.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "event_type": "correction",
+        "event_id": "evt-invalid-correction-023",
+        "supersedes_event_id": "evt-invalid-correction-023",
+        "correction_reason": "Synthetic self-referencing correction"
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "acceptable_error_codes": [
+          "RPLOG-E013",
+          "RPLOG-E014"
+        ],
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-024",
+      "category": "correction_execution_mismatch",
+      "description": "Reject a correction that changes the original execution identity.",
+      "context_records": [
+        {
+          "source": "examples/basic-event.json",
+          "overrides": {}
+        }
+      ],
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "event_type": "correction",
+        "event_id": "evt-invalid-correction-024",
+        "supersedes_event_id": "evt-001",
+        "correction_reason": "Synthetic execution identity mismatch",
+        "execution": {
+          "execution_id": "exec-unrelated-024"
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "error_code": "RPLOG-E013",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-025",
+      "category": "unsupported_protocol_version",
+      "description": "Reject an observation using an unsupported protocol version.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "version": "9.9"
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E001",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-026",
+      "category": "invalid_identifier",
+      "description": "Reject an empty observation identifier.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "event_id": ""
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "error_code": "RPLOG-E002",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-027",
+      "category": "undefined_property",
+      "description": "Reject an undefined observation property under the closed v0.1 schema.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "undeclared_resource_score": 999
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "schema",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-028",
+      "category": "correction_boundary_mismatch",
+      "description": "Reject a correction that changes the identity of the original observation boundary.",
+      "context_records": [
+        {
+          "source": "examples/basic-event.json",
+          "overrides": {}
+        }
+      ],
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "event_type": "correction",
+        "event_id": "evt-invalid-correction-028",
+        "supersedes_event_id": "evt-001",
+        "correction_reason": "Synthetic observation boundary mismatch",
+        "boundary": {
+          "boundary_id": "boundary-unrelated-028"
+        }
+      },
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "semantic",
+        "acceptable_error_codes": [
+          "RPLOG-E009",
+          "RPLOG-E013"
+        ],
+        "observation_registered": false
+      }
+    }
+  ],
+  "raw_json_cases": [
+    {
+      "case_id": "INVALID-RAW-001",
+      "category": "duplicate_json_property",
+      "description": "Reject duplicate object property names before schema validation.",
+      "raw_json": "{\"event_id\":\"evt-a\",\"event_id\":\"evt-b\"}",
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "json_parser",
+        "failure_kind": "duplicate_property",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-RAW-002",
+      "category": "non_finite_nan",
+      "description": "Reject NaN as a non-standard JSON numeric value.",
+      "raw_json": "{\"value\":NaN}",
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "json_parser",
+        "failure_kind": "non_finite_number",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-RAW-003",
+      "category": "positive_infinity",
+      "description": "Reject positive infinity.",
+      "raw_json": "{\"value\":Infinity}",
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "json_parser",
+        "failure_kind": "non_finite_number",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-RAW-004",
+      "category": "negative_infinity",
+      "description": "Reject negative infinity.",
+      "raw_json": "{\"value\":-Infinity}",
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "json_parser",
+        "failure_kind": "non_finite_number",
+        "observation_registered": false
+      }
+    },
+    {
+      "case_id": "INVALID-RAW-005",
+      "category": "invalid_unicode_scalar",
+      "description": "Reject an unpaired Unicode surrogate before canonicalization.",
+      "raw_json": "{\"value\":\"\\ud800\"}",
+      "expected": {
+        "validation_outcome": "rejected",
+        "validation_layer": "json_parser",
+        "failure_kind": "invalid_unicode",
+        "observation_registered": false
+      }
+    }
+  ],
+  "positive_controls": [
+    {
+      "case_id": "INVALID-CONTROL-001",
+      "description": "An unchanged basic observation remains valid.",
+      "source": "examples/basic-event.json",
+      "overrides": {},
+      "expected": {
+        "validation_outcome": "accepted",
+        "calculation_status": "complete",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0",
+        "result": "2400.000000"
+      }
+    },
+    {
+      "case_id": "INVALID-CONTROL-002",
+      "description": "Unknown measurements represented by null remain valid observations.",
+      "source": "examples/unknown-resource.json",
+      "overrides": {},
+      "expected": {
+        "validation_outcome": "accepted",
+        "calculation_status": "unavailable",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0",
+        "result": null,
+        "reason": "missing_required_input"
+      }
+    },
+    {
+      "case_id": "INVALID-CONTROL-003",
+      "description": "A failed execution remains a valid resource observation.",
+      "source": "examples/failed-event.json",
+      "overrides": {},
+      "expected": {
+        "validation_outcome": "accepted",
+        "execution_outcome": "failed",
+        "calculation_status": "complete",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0",
+        "result": "3300.000000"
+      }
+    },
+    {
+      "case_id": "INVALID-CONTROL-004",
+      "description": "An estimated resource with a documented estimation method is structurally valid.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "reasoning_tokens": {
+            "value": 200,
+            "state": "estimated",
+            "estimation_method": {
+              "method_id": "synthetic-token-estimator",
+              "method_version": "1.0.0",
+              "description": "Synthetic estimation method for validation testing",
+              "reference": "synthetic://estimator-reference"
+            }
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "accepted",
+        "calculation_status": "complete",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0",
+        "result": "2400.000000",
+        "estimated_fields": [
+          "reasoning_tokens"
+        ]
+      }
+    },
+    {
+      "case_id": "INVALID-CONTROL-005",
+      "description": "A complete energy observation with an explicitly declared partial boundary remains valid.",
+      "source": "examples/agent-event.json",
+      "overrides": {},
+      "expected": {
+        "validation_outcome": "accepted",
+        "calculation_status": "complete",
+        "profile_id": "RP-J-001",
+        "profile_version": "1.0.0",
+        "result": "125.500000",
+        "output_unit": "J",
+        "automatic_ledger_admission": false
+      }
+    },
+    {
+      "case_id": "INVALID-CONTROL-006",
+      "description": "A valid zero-valued observation must not be confused with an unavailable measurement.",
+      "source": "examples/basic-event.json",
+      "overrides": {
+        "metrics": {
+          "input_tokens": {
+            "value": 0
+          },
+          "visible_output_tokens": {
+            "value": 0
+          },
+          "reasoning_tokens": {
+            "value": 0
+          }
+        }
+      },
+      "expected": {
+        "validation_outcome": "accepted",
+        "calculation_status": "complete",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0",
+        "result": "0.000000",
+        "known_count": 4
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "assertion_id": "INVALID-A001",
+      "description": "Negative resource values are rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A002",
+      "description": "Unknown measurements cannot contain numeric values.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A003",
+      "description": "Known measurement states cannot contain null values.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A004",
+      "description": "Resource metrics must preserve their declared units.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A005",
+      "description": "Fractional token counts and boolean resource values are rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A006",
+      "description": "All seven core resource metrics must be present.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A007",
+      "description": "Estimated measurements require documented estimation methods.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A008",
+      "description": "Known energy measurements require an explicit energy boundary.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A009",
+      "description": "Required measurement provenance cannot be silently discarded.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A010",
+      "description": "Invalid timestamps and contradictory intervals are rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A011",
+      "description": "Execution hierarchy self-references and cycles are rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A012",
+      "description": "Invalid correction references and identity mismatches are rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A013",
+      "description": "Unsupported protocol versions and invalid identifiers are rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A014",
+      "description": "Duplicate JSON properties and non-finite numeric values are rejected before schema validation.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A015",
+      "description": "Valid unknown observations remain accepted.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A016",
+      "description": "Failed executions remain eligible for valid resource accounting.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A017",
+      "description": "Invalid observations cannot enter formula calculation or standard ledger admission.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A018",
+      "description": "Rejected observations do not modify accepted observation records.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A019",
+      "description": "Known zero consumption remains distinct from unavailable consumption.",
+      "expected": true
+    },
+    {
+      "assertion_id": "INVALID-A020",
+      "description": "All original fixture files remain unchanged.",
+      "expected": true
+    }
+  ],
+  "expected_outcome": "pass",
+  "limitations": [
+    "This fixture is not itself a normative RP-LOG observation.",
+    "All invalid observations are generated from isolated copies of valid baseline records.",
+    "Raw JSON cases must be passed directly to a strict JSON parser.",
+    "JSON Pointer removals must be applied after recursive overrides.",
+    "Schema validation alone cannot detect execution hierarchy cycles or contradictory timestamps.",
+    "Measurement provenance requirements may depend on independently available source information.",
+    "Protocol-specific error codes require explicit diagnostic mapping by the reference validator.",
+    "Each case must execute independently without mutating the original fixture files.",
+    "Expected outcomes do not establish that the reference implementation has passed validation."
+  ]
+}
