@@ -1,0 +1,667 @@
+{
+  "fixture_id": "RRAP-FIXTURE-008",
+  "fixture_type": "duplicate_event",
+  "protocol": "RRAP",
+  "version": "0.1",
+  "description": "Verify idempotent replay, identity conflict detection, semantic duplicate prevention, resource boundary overlap detection and atomic ledger admission.",
+  "references": {
+    "observation_file": "examples/basic-event.json",
+    "observation_event_id": "evt-001",
+    "registry_file": "registry/formula-profiles.json",
+    "receipt_file": "examples/calculation-receipt.json",
+    "receipt_id": "receipt-001",
+    "adjustment_fixture_file": "examples/ledger-adjustment.json"
+  },
+  "ledger_context": {
+    "ledger_id": "ledger-duplicate-test-001",
+    "accounting_scope_id": "scope-duplicate-test-001",
+    "canonicalization": "RP-CANON-001",
+    "hash_algorithm": "sha256",
+    "arithmetic": "exact_fixed_scale",
+    "amount_scale": 6
+  },
+  "accounting_basis_template": {
+    "accounting_scope_id": "scope-duplicate-test-001",
+    "indicator": "RP-E",
+    "output_unit": "RP-E",
+    "profile_id": "RP-E-001",
+    "profile_version": "1.0.0",
+    "calibration_scope_id": "experimental-reference",
+    "resource_semantics": {
+      "tokenizer_id": "example-tokenizer",
+      "token_definition_id": "example-token-definition-v1",
+      "token_overlap": "disjoint",
+      "tool_call_scope": "direct_only"
+    }
+  },
+  "initial_consumption": {
+    "ledger_event_id": "ledger-duplicate-base-001",
+    "sequence": 1,
+    "event_type": "consumption",
+    "recorded_at": "2026-12-03T00:00:08Z",
+    "observation_event_id": "evt-001",
+    "receipt_id": "receipt-001",
+    "audit_id": "audit-duplicate-base-001",
+    "expected_amount": "2400.000000",
+    "expected_audit_outcome": "verified",
+    "expected_admission": "admitted"
+  },
+  "baseline_projection": {
+    "source_sequence": 1,
+    "original_entry_count": 1,
+    "adjustment_count": 0,
+    "gross_consumption": "2400.000000",
+    "net_adjustment": "0.000000",
+    "effective_consumption": "2400.000000"
+  },
+  "execution_policy": {
+    "run_cases_independently": true,
+    "reset_to_baseline_before_each_case": true,
+    "materialize_record_templates": true,
+    "calculate_actual_canonical_hashes": true,
+    "verify_receipts_before_ledger_admission": true,
+    "trust_expected_audit_outcomes": false,
+    "reject_conflicting_identity": true,
+    "preserve_duplicate_index_after_reversal": true,
+    "hold_when_resource_independence_is_unknown": true,
+    "advance_sequence_on_rejection": false,
+    "advance_sequence_on_hold": false,
+    "advance_sequence_on_idempotent_replay": false
+  },
+  "cases": [
+    {
+      "case_id": "DUP-001",
+      "category": "observation_replay",
+      "description": "An identical observation event is submitted again.",
+      "operation": "register_observation",
+      "candidate": {
+        "source": "examples/basic-event.json",
+        "copy_mode": "exact",
+        "overrides": {}
+      },
+      "expected": {
+        "processing_outcome": "idempotent_replay",
+        "new_observation_registered": false,
+        "observation_count_delta": 0,
+        "canonical_hash_equal": true,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-002",
+      "category": "observation_identity_conflict",
+      "description": "An existing observation identifier is reused with modified resource data.",
+      "operation": "register_observation",
+      "candidate": {
+        "source": "examples/basic-event.json",
+        "copy_mode": "deep_merge",
+        "overrides": {
+          "metrics": {
+            "input_tokens": {
+              "value": 1100
+            }
+          }
+        }
+      },
+      "expected": {
+        "processing_outcome": "rejected",
+        "error_code": "RPLOG-E003",
+        "new_observation_registered": false,
+        "canonical_hash_equal": false,
+        "original_observation_preserved": true,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-003",
+      "category": "receipt_replay",
+      "description": "An identical calculation receipt is submitted again.",
+      "operation": "register_receipt",
+      "candidate": {
+        "source": "examples/calculation-receipt.json",
+        "copy_mode": "exact",
+        "overrides": {}
+      },
+      "expected": {
+        "processing_outcome": "idempotent_replay",
+        "new_receipt_registered": false,
+        "receipt_count_delta": 0,
+        "canonical_hash_equal": true,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-004",
+      "category": "receipt_identity_conflict",
+      "description": "An existing receipt identifier is reused with different content.",
+      "operation": "register_receipt",
+      "candidate": {
+        "source": "examples/calculation-receipt.json",
+        "copy_mode": "deep_merge",
+        "overrides": {
+          "created_at": "2026-12-03T00:05:00Z"
+        },
+        "recalculate_receipt_hash": true
+      },
+      "expected": {
+        "processing_outcome": "rejected",
+        "error_code": "RPA-E004",
+        "new_receipt_registered": false,
+        "canonical_hash_equal": false,
+        "original_receipt_preserved": true,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-005",
+      "category": "ledger_event_replay",
+      "description": "An accepted ledger event is submitted again without modification.",
+      "operation": "admit_ledger_event",
+      "candidate": {
+        "source": "initial_consumption",
+        "copy_mode": "exact",
+        "overrides": {}
+      },
+      "expected": {
+        "processing_outcome": "idempotent_replay",
+        "new_ledger_event_admitted": false,
+        "ledger_event_count_delta": 0,
+        "canonical_hash_equal": true,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-006",
+      "category": "ledger_identity_conflict",
+      "description": "An existing ledger event identifier is reused with different content.",
+      "operation": "admit_ledger_event",
+      "candidate": {
+        "source": "initial_consumption",
+        "copy_mode": "deep_merge",
+        "overrides": {
+          "recorded_at": "2026-12-03T00:05:01Z"
+        },
+        "recalculate_ledger_event_hash": true
+      },
+      "expected": {
+        "processing_outcome": "rejected",
+        "error_code": "RPL-E004",
+        "canonical_hash_equal": false,
+        "new_ledger_event_admitted": false,
+        "original_ledger_event_preserved": true,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-007",
+      "category": "duplicate_consumption",
+      "description": "A new ledger event attempts to account for the same observation and receipt under the same accounting basis.",
+      "operation": "admit_ledger_event",
+      "candidate": {
+        "source": "initial_consumption",
+        "copy_mode": "deep_merge",
+        "overrides": {
+          "ledger_event_id": "ledger-duplicate-candidate-007",
+          "sequence": 2,
+          "recorded_at": "2026-12-03T00:05:02Z"
+        },
+        "recalculate_ledger_event_hash": true
+      },
+      "expected": {
+        "processing_outcome": "rejected",
+        "error_code": "RPL-E016",
+        "new_ledger_event_admitted": false,
+        "same_observation": true,
+        "same_accounting_basis": true,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-008",
+      "category": "alternative_receipt_duplicate",
+      "description": "A different valid receipt is generated for the same observation and profile, then submitted for duplicate consumption accounting.",
+      "operation": "generate_receipt_and_admit",
+      "receipt_generation": {
+        "receipt_id": "receipt-duplicate-008",
+        "created_at": "2026-12-03T00:05:03Z",
+        "observation_event_id": "evt-001",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0",
+        "expected_result": "2400.000000",
+        "expected_audit_outcome": "verified"
+      },
+      "candidate": {
+        "ledger_event_id": "ledger-duplicate-candidate-008",
+        "sequence": 2,
+        "event_type": "consumption",
+        "recorded_at": "2026-12-03T00:05:05Z",
+        "observation_event_id": "evt-001",
+        "receipt_id": "receipt-duplicate-008",
+        "audit_id": "audit-duplicate-008",
+        "amount": "2400.000000"
+      },
+      "expected": {
+        "receipt_generation_outcome": "complete",
+        "receipt_audit_outcome": "verified",
+        "receipt_hash_equal": false,
+        "same_observation": true,
+        "same_accounting_basis": true,
+        "processing_outcome": "rejected",
+        "error_code": "RPL-E016",
+        "new_ledger_event_admitted": false,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-009",
+      "category": "semantic_observation_duplicate",
+      "description": "A different observation identifier refers to the same execution and resource boundary.",
+      "operation": "generate_observation_receipt_and_admit",
+      "observation_candidate": {
+        "source": "examples/basic-event.json",
+        "copy_mode": "deep_merge",
+        "overrides": {
+          "event_id": "evt-duplicate-009",
+          "timestamp": "2026-12-03T00:05:06Z"
+        }
+      },
+      "receipt_generation": {
+        "receipt_id": "receipt-duplicate-009",
+        "created_at": "2026-12-03T00:05:07Z",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0"
+      },
+      "candidate": {
+        "ledger_event_id": "ledger-duplicate-candidate-009",
+        "sequence": 2,
+        "event_type": "consumption",
+        "recorded_at": "2026-12-03T00:05:09Z",
+        "audit_id": "audit-duplicate-009",
+        "amount": "2400.000000"
+      },
+      "expected": {
+        "observation_identifier_equal": false,
+        "observation_hash_equal": false,
+        "execution_identifier_equal": true,
+        "resource_boundary_equal": true,
+        "receipt_audit_outcome": "verified",
+        "resource_overlap": "overlapping",
+        "processing_outcome": "rejected",
+        "error_code": "RPL-E017",
+        "new_ledger_event_admitted": false,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-010",
+      "category": "parent_child_overlap",
+      "description": "An inclusive parent execution attempts to account again for resources already recorded by its child execution.",
+      "operation": "generate_observation_receipt_and_admit",
+      "isolated_hierarchy_setup": {
+        "rebuild_baseline": true,
+        "baseline_observation_overrides": {
+          "execution": {
+            "parent_execution_id": "exec-duplicate-parent-010"
+          }
+        },
+        "regenerate_baseline_receipt": true,
+        "reaudit_baseline_receipt": true
+      },
+      "observation_candidate": {
+        "source": "examples/basic-event.json",
+        "copy_mode": "deep_merge",
+        "overrides": {
+          "event_id": "evt-duplicate-parent-010",
+          "timestamp": "2026-12-03T00:00:10Z",
+          "execution": {
+            "execution_id": "exec-duplicate-parent-010",
+            "parent_execution_id": null,
+            "scope": "agent_task",
+            "started_at": "2026-12-03T00:00:00Z",
+            "ended_at": "2026-12-03T00:00:10Z"
+          },
+          "boundary": {
+            "boundary_id": "boundary-duplicate-parent-010",
+            "coverage": "inclusive",
+            "description": "Parent task explicitly including the resources of exec-001",
+            "observed_from": "2026-12-03T00:00:00Z",
+            "observed_until": "2026-12-03T00:00:10Z"
+          },
+          "metrics": {
+            "input_tokens": {
+              "value": 1500
+            },
+            "visible_output_tokens": {
+              "value": 500
+            },
+            "reasoning_tokens": {
+              "value": 300
+            },
+            "latency_ms": {
+              "value": 10000,
+              "provenance": {
+                "observed_at": "2026-12-03T00:00:10Z"
+              }
+            },
+            "tool_calls": {
+              "value": 0,
+              "provenance": {
+                "observed_at": "2026-12-03T00:00:10Z"
+              }
+            }
+          }
+        }
+      },
+      "receipt_generation": {
+        "receipt_id": "receipt-duplicate-parent-010",
+        "created_at": "2026-12-03T00:00:11Z",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0"
+      },
+      "candidate": {
+        "ledger_event_id": "ledger-duplicate-candidate-010",
+        "sequence": 2,
+        "event_type": "consumption",
+        "recorded_at": "2026-12-03T00:00:13Z",
+        "audit_id": "audit-duplicate-010",
+        "amount": "3400.000000"
+      },
+      "expected": {
+        "receipt_audit_outcome": "verified",
+        "resource_overlap": "overlapping",
+        "processing_outcome": "rejected",
+        "error_code": "RPL-E017",
+        "new_ledger_event_admitted": false,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-011",
+      "category": "unresolved_resource_independence",
+      "description": "A different observation has an unresolved resource boundary and cannot be proven independent of existing consumption.",
+      "operation": "generate_observation_receipt_and_admit",
+      "observation_candidate": {
+        "source": "examples/basic-event.json",
+        "copy_mode": "deep_merge",
+        "overrides": {
+          "event_id": "evt-duplicate-011",
+          "execution": {
+            "execution_id": "exec-duplicate-011"
+          },
+          "boundary": {
+            "boundary_id": "boundary-duplicate-011",
+            "coverage": "unknown",
+            "description": "Resource attribution relative to existing executions is unresolved"
+          }
+        }
+      },
+      "receipt_generation": {
+        "receipt_id": "receipt-duplicate-011",
+        "created_at": "2026-12-03T00:05:10Z",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0"
+      },
+      "candidate": {
+        "ledger_event_id": "ledger-duplicate-candidate-011",
+        "sequence": 2,
+        "event_type": "consumption",
+        "recorded_at": "2026-12-03T00:05:12Z",
+        "audit_id": "audit-duplicate-011",
+        "amount": "2400.000000"
+      },
+      "expected": {
+        "receipt_audit_outcome": "verified",
+        "resource_overlap": "unknown",
+        "processing_outcome": "held",
+        "error_code": "RPL-E018",
+        "new_ledger_event_admitted": false,
+        "ledger_state_changed": false,
+        "effective_consumption": "2400.000000",
+        "source_sequence": 1
+      }
+    },
+    {
+      "case_id": "DUP-012",
+      "category": "independent_consumption",
+      "description": "A separate execution with independently established resource attribution is admitted.",
+      "operation": "generate_observation_receipt_and_admit",
+      "observation_candidate": {
+        "source": "examples/agent-event.json",
+        "copy_mode": "exact",
+        "overrides": {}
+      },
+      "trusted_boundary_evidence": {
+        "mode": "synthetic_test",
+        "existing_execution_id": "exec-001",
+        "candidate_execution_id": "exec-002",
+        "resource_attribution_independent": true,
+        "resource_overlap": "disjoint"
+      },
+      "receipt_generation": {
+        "receipt_id": "receipt-independent-012",
+        "created_at": "2026-12-03T00:05:13Z",
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0"
+      },
+      "candidate": {
+        "ledger_event_id": "ledger-independent-candidate-012",
+        "sequence": 2,
+        "event_type": "consumption",
+        "recorded_at": "2026-12-03T00:05:15Z",
+        "audit_id": "audit-independent-012",
+        "amount": "2550.000000"
+      },
+      "expected": {
+        "receipt_audit_outcome": "verified",
+        "resource_overlap": "disjoint",
+        "processing_outcome": "admitted",
+        "new_ledger_event_admitted": true,
+        "ledger_state_changed": true,
+        "effective_consumption": "4950.000000",
+        "source_sequence": 2,
+        "original_entry_count": 2,
+        "adjustment_count": 0
+      }
+    },
+    {
+      "case_id": "DUP-013",
+      "category": "readmission_after_reversal",
+      "description": "Reject a new consumption entry for an observation whose original consumption was fully reversed.",
+      "operation": "admit_after_full_reversal",
+      "isolated_setup": {
+        "base_sequence": 1,
+        "generate_reversal": true,
+        "reversal_event_id": "ledger-duplicate-reversal-013",
+        "reversal_sequence": 2,
+        "target_ledger_event_id": "ledger-duplicate-base-001",
+        "reversal_amount": "-2400.000000",
+        "authorized_by": "authority://local-accounting-operator",
+        "authorization_mode": "synthetic_test"
+      },
+      "candidate": {
+        "source": "initial_consumption",
+        "copy_mode": "deep_merge",
+        "overrides": {
+          "ledger_event_id": "ledger-duplicate-candidate-013",
+          "sequence": 3,
+          "recorded_at": "2026-12-03T00:12:00Z"
+        },
+        "recalculate_ledger_event_hash": true
+      },
+      "expected": {
+        "reversal_outcome": "admitted",
+        "original_entry_preserved": true,
+        "duplicate_index_preserved": true,
+        "processing_outcome": "rejected",
+        "error_code": "RPL-E016",
+        "new_ledger_event_admitted": false,
+        "ledger_state_changed_by_candidate": false,
+        "effective_consumption": "0.000000",
+        "source_sequence": 2,
+        "original_entry_count": 1,
+        "adjustment_count": 1
+      }
+    }
+  ],
+  "duplicate_identity_policy": {
+    "observation_identity_fields": [
+      "event_id"
+    ],
+    "receipt_identity_fields": [
+      "receipt_id"
+    ],
+    "ledger_event_identity_fields": [
+      "ledger_id",
+      "ledger_event_id"
+    ],
+    "original_consumption_identity_fields": [
+      "ledger_id",
+      "accounting_basis_hash",
+      "observation_event_id"
+    ],
+    "correction_lineage_identity_fields": [
+      "ledger_id",
+      "accounting_basis_hash",
+      "root_observation_event_id"
+    ],
+    "allow_identical_replay": true,
+    "allow_conflicting_identity": false,
+    "allow_duplicate_consumption": false,
+    "allow_semantic_resource_duplication": false,
+    "allow_readmission_after_reversal": false
+  },
+  "resource_overlap_policy": {
+    "disjoint": {
+      "eligible_for_admission": true,
+      "requires_remaining_admission_checks": true
+    },
+    "overlapping": {
+      "processing_outcome": "rejected",
+      "eligible_for_admission": false
+    },
+    "unknown": {
+      "processing_outcome": "held",
+      "eligible_for_admission": false
+    },
+    "different_event_ids_prove_independence": false,
+    "different_receipt_ids_prove_independence": false,
+    "different_execution_ids_prove_independence": false,
+    "different_boundary_ids_prove_independence": false,
+    "different_timestamps_prove_independence": false,
+    "different_actor_ids_prove_independence": false
+  },
+  "assertions": [
+    {
+      "assertion_id": "DUP-A001",
+      "description": "Identical observation replay creates no additional observation record.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A002",
+      "description": "Conflicting observation identity is rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A003",
+      "description": "Identical receipt replay creates no additional receipt record.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A004",
+      "description": "Conflicting receipt identity is rejected even when its hash is recalculated.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A005",
+      "description": "Identical ledger event replay does not increase effective consumption.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A006",
+      "description": "Conflicting ledger event identity is rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A007",
+      "description": "A new ledger event identifier cannot bypass consumption uniqueness.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A008",
+      "description": "A different verified receipt cannot authorize duplicate accounting of the same observation.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A009",
+      "description": "A different observation identifier cannot authorize duplicate accounting of overlapping resources.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A010",
+      "description": "Inclusive parent and child resource consumption cannot be counted twice.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A011",
+      "description": "Unknown resource independence results in held admission.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A012",
+      "description": "Independent resource consumption can be admitted under a compatible accounting basis.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A013",
+      "description": "A fully reversed original observation cannot be readmitted as new consumption.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A014",
+      "description": "Rejected, held and replayed candidates do not advance the accepted ledger sequence.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A015",
+      "description": "Rejected and held candidates do not modify accepted ledger balances.",
+      "expected": true
+    },
+    {
+      "assertion_id": "DUP-A016",
+      "description": "Duplicate checking and ledger insertion are performed atomically.",
+      "expected": true
+    }
+  ],
+  "expected_outcome": "pass",
+  "limitations": [
+    "All records and resource observations are synthetic test data.",
+    "This fixture is not itself a normative RP-LOG, RP-AUDIT or RP-LEDGER record.",
+    "Expected audit outcomes are assertions and must not be used as trusted audit evidence.",
+    "Synthetic boundary evidence is permitted only inside the isolated test harness.",
+    "The reference implementation must independently calculate all required hashes.",
+    "Each case must execute against an isolated ledger state.",
+    "The parent-child overlap case requires reconstruction of a consistent execution hierarchy.",
+    "Identity uniqueness does not independently establish physical resource independence.",
+    "Atomic admission requires additional transaction or concurrency testing."
+  ]
+}
