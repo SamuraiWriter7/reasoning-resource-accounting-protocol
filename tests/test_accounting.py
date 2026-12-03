@@ -486,11 +486,23 @@ class TestCanonicalization(RRAPTestCase):
             "12345678901234567890"
         )
 
+        expected = (
+            "12345678901234567890."
+            "1234567890123456789"
+        )
+
+        actual = canonicalize(
+            strict_loads(value)
+        )
+
         self.assertEqual(
-            canonicalize(
-                strict_loads(value)
-            ),
-            value.encode("utf-8"),
+            actual,
+            expected.encode("utf-8"),
+        )
+
+        self.assertEqual(
+            Decimal(actual.decode("utf-8")),
+            Decimal(value),
         )
 
     def test_array_order_preserved(self):
