@@ -1,0 +1,657 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rrap:schema:reasoning-event:0.1",
+  "title": "RRAP Reasoning Resource Event",
+  "description": "RP-LOG v0.1 observation and correction event schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "version",
+    "event_id",
+    "event_type",
+    "timestamp",
+    "actor",
+    "execution",
+    "source",
+    "boundary",
+    "metrics",
+    "measurement_semantics",
+    "related_event_ids"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "RP-LOG"
+    },
+    "version": {
+      "const": "0.1"
+    },
+    "event_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "observation",
+        "correction"
+      ]
+    },
+    "timestamp": {
+      "$ref": "#/$defs/utc_timestamp"
+    },
+    "actor": {
+      "$ref": "#/$defs/actor"
+    },
+    "execution": {
+      "$ref": "#/$defs/execution"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "boundary": {
+      "$ref": "#/$defs/boundary"
+    },
+    "metrics": {
+      "$ref": "#/$defs/core_metrics"
+    },
+    "measurement_semantics": {
+      "$ref": "#/$defs/measurement_semantics"
+    },
+    "related_event_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/identifier"
+      },
+      "uniqueItems": true
+    },
+    "supersedes_event_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "correction_reason": {
+      "$ref": "#/$defs/non_empty_string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "correction"
+          }
+        },
+        "required": [
+          "event_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "supersedes_event_id",
+          "correction_reason"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "supersedes_event_id"
+              ]
+            },
+            {
+              "required": [
+                "correction_reason"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metrics": {
+            "properties": {
+              "energy_joule": {
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "measured",
+                      "provider_reported",
+                      "estimated"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "measurement_semantics": {
+            "properties": {
+              "energy_boundary": {
+                "$ref": "#/$defs/non_empty_string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "non_empty_string": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "nullable_identifier": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullable_string": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "utc_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "nullable_timestamp": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/utc_timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "measurement_state": {
+      "type": "string",
+      "enum": [
+        "measured",
+        "provider_reported",
+        "estimated",
+        "unknown"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor_id",
+        "actor_type"
+      ],
+      "properties": {
+        "actor_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "actor_type": {
+          "type": "string",
+          "enum": [
+            "human",
+            "ai_model",
+            "ai_agent",
+            "workflow",
+            "system",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution_id",
+        "parent_execution_id",
+        "session_id",
+        "scope",
+        "started_at",
+        "ended_at",
+        "outcome"
+      ],
+      "properties": {
+        "execution_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "parent_execution_id": {
+          "$ref": "#/$defs/nullable_identifier"
+        },
+        "session_id": {
+          "$ref": "#/$defs/nullable_identifier"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "model_request",
+            "tool_invocation",
+            "agent_task",
+            "agent_session",
+            "workflow",
+            "infrastructure_interval",
+            "unknown"
+          ]
+        },
+        "started_at": {
+          "$ref": "#/$defs/nullable_timestamp"
+        },
+        "ended_at": {
+          "$ref": "#/$defs/nullable_timestamp"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failed",
+            "cancelled",
+            "incomplete"
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "source_type",
+        "model_id",
+        "hardware_id"
+      ],
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "provider",
+            "local_runtime",
+            "agent_runtime",
+            "monitoring_system",
+            "manual",
+            "estimator",
+            "unknown"
+          ]
+        },
+        "model_id": {
+          "$ref": "#/$defs/nullable_identifier"
+        },
+        "hardware_id": {
+          "$ref": "#/$defs/nullable_identifier"
+        }
+      }
+    },
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "boundary_id",
+        "coverage",
+        "description",
+        "observed_from",
+        "observed_until"
+      ],
+      "properties": {
+        "boundary_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "coverage": {
+          "type": "string",
+          "enum": [
+            "self_only",
+            "inclusive",
+            "partial",
+            "unknown"
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "observed_from": {
+          "$ref": "#/$defs/nullable_timestamp"
+        },
+        "observed_until": {
+          "$ref": "#/$defs/nullable_timestamp"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "method",
+        "reference",
+        "observed_at"
+      ],
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "method": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "reference": {
+          "$ref": "#/$defs/nullable_string"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/nullable_timestamp"
+        }
+      }
+    },
+    "estimation_method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method_id",
+        "method_version",
+        "description",
+        "reference"
+      ],
+      "properties": {
+        "method_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "method_version": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "description": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "reference": {
+          "$ref": "#/$defs/nullable_string"
+        }
+      }
+    },
+    "metric_base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "state",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "state": {
+          "$ref": "#/$defs/measurement_state"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "token",
+            "ms",
+            "count",
+            "device-second",
+            "J"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "estimation_method": {
+          "$ref": "#/$defs/estimation_method"
+        },
+        "boundary_override": {
+          "$ref": "#/$defs/boundary"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "estimated"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "required": [
+              "estimation_method"
+            ]
+          }
+        }
+      ]
+    },
+    "integer_metric": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/metric_base"
+        },
+        {
+          "properties": {
+            "value": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "decimal_metric": {
+      "$ref": "#/$defs/metric_base"
+    },
+    "token_metric": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/integer_metric"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "token"
+            }
+          }
+        }
+      ]
+    },
+    "latency_metric": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/decimal_metric"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "ms"
+            }
+          }
+        }
+      ]
+    },
+    "tool_call_metric": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/integer_metric"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "count"
+            }
+          }
+        }
+      ]
+    },
+    "accelerator_metric": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/decimal_metric"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "device-second"
+            }
+          }
+        }
+      ]
+    },
+    "energy_metric": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/decimal_metric"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "J"
+            }
+          }
+        }
+      ]
+    },
+    "core_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_tokens",
+        "visible_output_tokens",
+        "reasoning_tokens",
+        "latency_ms",
+        "tool_calls",
+        "accelerator_seconds",
+        "energy_joule"
+      ],
+      "properties": {
+        "input_tokens": {
+          "$ref": "#/$defs/token_metric"
+        },
+        "visible_output_tokens": {
+          "$ref": "#/$defs/token_metric"
+        },
+        "reasoning_tokens": {
+          "$ref": "#/$defs/token_metric"
+        },
+        "latency_ms": {
+          "$ref": "#/$defs/latency_metric"
+        },
+        "tool_calls": {
+          "$ref": "#/$defs/tool_call_metric"
+        },
+        "accelerator_seconds": {
+          "$ref": "#/$defs/accelerator_metric"
+        },
+        "energy_joule": {
+          "$ref": "#/$defs/energy_metric"
+        }
+      }
+    },
+    "measurement_semantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tokenizer_id",
+        "token_definition_id",
+        "token_overlap",
+        "latency_scope",
+        "tool_call_scope",
+        "accelerator_attribution",
+        "energy_boundary"
+      ],
+      "properties": {
+        "tokenizer_id": {
+          "$ref": "#/$defs/nullable_identifier"
+        },
+        "token_definition_id": {
+          "$ref": "#/$defs/nullable_identifier"
+        },
+        "token_overlap": {
+          "type": "string",
+          "enum": [
+            "disjoint",
+            "overlapping",
+            "unknown"
+          ]
+        },
+        "latency_scope": {
+          "type": "string",
+          "enum": [
+            "end_to_end",
+            "model_execution",
+            "queue_time",
+            "tool_execution",
+            "workflow_duration",
+            "other",
+            "unknown"
+          ]
+        },
+        "tool_call_scope": {
+          "type": "string",
+          "enum": [
+            "direct_only",
+            "inclusive",
+            "partial",
+            "unknown"
+          ]
+        },
+        "accelerator_attribution": {
+          "$ref": "#/$defs/nullable_string"
+        },
+        "energy_boundary": {
+          "$ref": "#/$defs/nullable_string"
+        }
+      }
+    }
+  }
+}
