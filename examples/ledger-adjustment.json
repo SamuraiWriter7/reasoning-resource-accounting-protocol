@@ -1,0 +1,488 @@
+{
+  "fixture_id": "RRAP-FIXTURE-007",
+  "fixture_type": "ledger_adjustment",
+  "protocol": "RRAP",
+  "version": "0.1",
+  "description": "Verify append-only resource accounting, observation correction lineage, adjustment authorization and deterministic ledger reconstruction.",
+  "references": {
+    "observation_file": "examples/basic-event.json",
+    "observation_event_id": "evt-001",
+    "registry_file": "registry/formula-profiles.json",
+    "receipt_file": "examples/calculation-receipt.json",
+    "receipt_id": "receipt-001"
+  },
+  "ledger_context": {
+    "ledger_id": "ledger-research-001",
+    "accounting_scope_id": "scope-project-001",
+    "canonicalization": "RP-CANON-001",
+    "hash_algorithm": "sha256",
+    "arithmetic": "exact_fixed_scale",
+    "amount_scale": 6
+  },
+  "authorization_context": {
+    "mode": "synthetic_test",
+    "authorized_actors": [
+      {
+        "actor_id": "authority://local-accounting-operator",
+        "permissions": [
+          "ledger.adjustment.create",
+          "ledger.observation_correction.apply",
+          "ledger.reversal.create"
+        ]
+      }
+    ],
+    "trust_external_authorization_claims": false
+  },
+  "accounting_basis_template": {
+    "accounting_scope_id": "scope-project-001",
+    "indicator": "RP-E",
+    "output_unit": "RP-E",
+    "profile_id": "RP-E-001",
+    "profile_version": "1.0.0",
+    "calibration_scope_id": "experimental-reference",
+    "resource_semantics": {
+      "tokenizer_id": "example-tokenizer",
+      "token_definition_id": "example-token-definition-v1",
+      "token_overlap": "disjoint",
+      "tool_call_scope": "direct_only"
+    }
+  },
+  "original_consumption": {
+    "ledger_event_id": "ledger-event-001",
+    "sequence": 1,
+    "event_type": "consumption",
+    "recorded_at": "2026-12-03T00:00:08Z",
+    "observation_event_id": "evt-001",
+    "receipt_id": "receipt-001",
+    "audit_id": "audit-001",
+    "expected_amount": "2400.000000",
+    "expected_audit_outcome": "verified",
+    "expected_admission": "admitted"
+  },
+  "observation_correction": {
+    "protocol": "RP-LOG",
+    "version": "0.1",
+    "event_id": "evt-001-correction-001",
+    "event_type": "correction",
+    "timestamp": "2026-12-03T00:09:55Z",
+    "actor": {
+      "actor_id": "agent://example-agent",
+      "actor_type": "ai_agent"
+    },
+    "execution": {
+      "execution_id": "exec-001",
+      "parent_execution_id": null,
+      "session_id": "session-001",
+      "scope": "model_request",
+      "started_at": "2026-12-03T00:00:00Z",
+      "ended_at": "2026-12-03T00:00:05Z",
+      "outcome": "success"
+    },
+    "source": {
+      "source_id": "provider://example",
+      "source_type": "provider",
+      "model_id": "example-model",
+      "hardware_id": null
+    },
+    "boundary": {
+      "boundary_id": "boundary-001",
+      "coverage": "self_only",
+      "description": "Single model request",
+      "observed_from": "2026-12-03T00:00:00Z",
+      "observed_until": "2026-12-03T00:00:05Z"
+    },
+    "metrics": {
+      "input_tokens": {
+        "value": 900,
+        "state": "provider_reported",
+        "unit": "token",
+        "provenance": {
+          "source_id": "provider://example",
+          "method": "corrected-provider-usage-report",
+          "reference": "synthetic://usage-correction-001",
+          "observed_at": "2026-12-03T00:09:55Z"
+        }
+      },
+      "visible_output_tokens": {
+        "value": 400,
+        "state": "provider_reported",
+        "unit": "token"
+      },
+      "reasoning_tokens": {
+        "value": 200,
+        "state": "provider_reported",
+        "unit": "token"
+      },
+      "latency_ms": {
+        "value": 5000,
+        "state": "measured",
+        "unit": "ms",
+        "provenance": {
+          "source_id": "monitor://local-runtime",
+          "method": "monotonic-clock",
+          "reference": null,
+          "observed_at": "2026-12-03T00:00:05Z"
+        }
+      },
+      "tool_calls": {
+        "value": 0,
+        "state": "measured",
+        "unit": "count",
+        "provenance": {
+          "source_id": "monitor://local-runtime",
+          "method": "direct-invocation-counter",
+          "reference": null,
+          "observed_at": "2026-12-03T00:00:05Z"
+        }
+      },
+      "accelerator_seconds": {
+        "value": null,
+        "state": "unknown",
+        "unit": "device-second"
+      },
+      "energy_joule": {
+        "value": null,
+        "state": "unknown",
+        "unit": "J"
+      }
+    },
+    "measurement_semantics": {
+      "tokenizer_id": "example-tokenizer",
+      "token_definition_id": "example-token-definition-v1",
+      "token_overlap": "disjoint",
+      "latency_scope": "end_to_end",
+      "tool_call_scope": "direct_only",
+      "accelerator_attribution": null,
+      "energy_boundary": null
+    },
+    "related_event_ids": [
+      "evt-001"
+    ],
+    "supersedes_event_id": "evt-001",
+    "correction_reason": "Corrected provider report reduced input token count from 1000 to 900."
+  },
+  "corrected_receipt_generation": {
+    "receipt_id": "receipt-002",
+    "created_at": "2026-12-03T00:09:56Z",
+    "observation_event_id": "evt-001-correction-001",
+    "profile_id": "RP-E-001",
+    "profile_version": "1.0.0",
+    "normalization_version": "RP-NORM-001",
+    "canonicalization": "RP-CANON-001",
+    "hash_algorithm": "sha256",
+    "expected_calculation": {
+      "indicator": "RP-E",
+      "status": "complete",
+      "result": "2300.000000",
+      "output_unit": "RP-E",
+      "reason": null,
+      "aggregation_policy": "additive"
+    },
+    "expected_measurement_completeness": {
+      "required_count": 4,
+      "known_count": 4,
+      "unknown_fields": [],
+      "estimated_fields": [],
+      "provider_reported_fields": [
+        "input_tokens",
+        "visible_output_tokens",
+        "reasoning_tokens"
+      ],
+      "measured_fields": [
+        "tool_calls"
+      ]
+    },
+    "audit_id": "audit-002",
+    "verified_at": "2026-12-03T00:09:57Z",
+    "expected_audit_outcome": "verified"
+  },
+  "adjustment": {
+    "ledger_event_id": "ledger-event-002",
+    "sequence": 2,
+    "event_type": "adjustment",
+    "recorded_at": "2026-12-03T00:10:00Z",
+    "target_ledger_event_id": "ledger-event-001",
+    "adjustment_type": "observation_correction",
+    "adjustment_reason": "Corrected token accounting observation",
+    "authorized_by": "authority://local-accounting-operator",
+    "correction_receipt_id": "receipt-002",
+    "correction_audit_id": "audit-002",
+    "expected_amount": "-100.000000",
+    "expected_admission": "admitted"
+  },
+  "hash_expectations": {
+    "original_observation_hash_preserved": true,
+    "corrected_observation_hash_differs": true,
+    "profile_hash_equal": true,
+    "input_snapshot_hash_equal": false,
+    "receipt_hash_equal": false,
+    "accounting_basis_hash_equal": true,
+    "original_ledger_event_hash_preserved": true,
+    "adjustment_target_hash_matches_original": true
+  },
+  "expected_projections": [
+    {
+      "ledger_id": "ledger-research-001",
+      "projection_type": "basis_total",
+      "projection_parameters": {},
+      "source_sequence": 1,
+      "indicator": "RP-E",
+      "output_unit": "RP-E",
+      "profile_id": "RP-E-001",
+      "profile_version": "1.0.0",
+      "original_entry_count": 1,
+      "adjustment_count": 0,
+      "gross_consumption": "2400.000000",
+      "net_adjustment": "0.000000",
+      "effective_consumption": "2400.000000"
+    },
+    {
+      "ledger_id": "ledger-research-001",
+      "projection_type": "basis_total",
+      "projection_parameters": {},
+      "source_sequence": 2,
+      "indicator": "RP-E",
+      "output_unit": "RP-E",
+      "profile_id": "RP-E-001",
+      "profile_version": "1.0.0",
+      "original_entry_count": 1,
+      "adjustment_count": 1,
+      "gross_consumption": "2400.000000",
+      "net_adjustment": "-100.000000",
+      "effective_consumption": "2300.000000"
+    }
+  ],
+  "negative_cases": [
+    {
+      "case_id": "ADJUST-NEG-001",
+      "description": "Reject an adjustment that produces negative effective consumption.",
+      "base_sequence": 2,
+      "candidate": {
+        "ledger_event_id": "ledger-negative-test-001",
+        "sequence": 3,
+        "event_type": "adjustment",
+        "target_ledger_event_id": "ledger-event-001",
+        "adjustment_type": "administrative",
+        "adjustment_reason": "Synthetic excessive negative adjustment",
+        "authorized_by": "authority://local-accounting-operator",
+        "amount": "-2300.000001",
+        "correction_receipt_id": null,
+        "correction_receipt_hash": null,
+        "correction_audit_id": null
+      },
+      "expected_outcome": "rejected",
+      "expected_effective_consumption": "2300.000000",
+      "expected_source_sequence": 2
+    },
+    {
+      "case_id": "ADJUST-NEG-002",
+      "description": "Reject a positive adjustment without verified correction evidence.",
+      "base_sequence": 2,
+      "candidate": {
+        "ledger_event_id": "ledger-negative-test-002",
+        "sequence": 3,
+        "event_type": "adjustment",
+        "target_ledger_event_id": "ledger-event-001",
+        "adjustment_type": "administrative",
+        "adjustment_reason": "Synthetic unsupported positive adjustment",
+        "authorized_by": "authority://local-accounting-operator",
+        "amount": "100.000000",
+        "correction_receipt_id": null,
+        "correction_receipt_hash": null,
+        "correction_audit_id": null
+      },
+      "expected_outcome": "rejected",
+      "expected_effective_consumption": "2300.000000",
+      "expected_source_sequence": 2
+    },
+    {
+      "case_id": "ADJUST-NEG-003",
+      "description": "Reject reuse of an already applied correction receipt.",
+      "base_sequence": 2,
+      "candidate": {
+        "ledger_event_id": "ledger-negative-test-003",
+        "sequence": 3,
+        "event_type": "adjustment",
+        "target_ledger_event_id": "ledger-event-001",
+        "adjustment_type": "observation_correction",
+        "adjustment_reason": "Synthetic repeated correction receipt",
+        "authorized_by": "authority://local-accounting-operator",
+        "amount": "-100.000000",
+        "correction_receipt_id": "receipt-002",
+        "correction_audit_id": "audit-002"
+      },
+      "expected_outcome": "rejected",
+      "expected_effective_consumption": "2300.000000",
+      "expected_source_sequence": 2
+    },
+    {
+      "case_id": "ADJUST-NEG-004",
+      "description": "Reject adjustment by an actor without accounting authorization.",
+      "base_sequence": 2,
+      "candidate": {
+        "ledger_event_id": "ledger-negative-test-004",
+        "sequence": 3,
+        "event_type": "adjustment",
+        "target_ledger_event_id": "ledger-event-001",
+        "adjustment_type": "administrative",
+        "adjustment_reason": "Synthetic unauthorized adjustment",
+        "authorized_by": "agent://unauthorized-agent",
+        "amount": "-50.000000",
+        "correction_receipt_id": null,
+        "correction_receipt_hash": null,
+        "correction_audit_id": null
+      },
+      "expected_outcome": "rejected",
+      "expected_effective_consumption": "2300.000000",
+      "expected_source_sequence": 2
+    },
+    {
+      "case_id": "ADJUST-NEG-005",
+      "description": "Reject an adjustment targeting another adjustment.",
+      "base_sequence": 2,
+      "candidate": {
+        "ledger_event_id": "ledger-negative-test-005",
+        "sequence": 3,
+        "event_type": "adjustment",
+        "target_ledger_event_id": "ledger-event-002",
+        "adjustment_type": "administrative",
+        "adjustment_reason": "Synthetic invalid adjustment target",
+        "authorized_by": "authority://local-accounting-operator",
+        "amount": "-10.000000",
+        "correction_receipt_id": null,
+        "correction_receipt_hash": null,
+        "correction_audit_id": null
+      },
+      "expected_outcome": "rejected",
+      "expected_effective_consumption": "2300.000000",
+      "expected_source_sequence": 2
+    }
+  ],
+  "reversal_test": {
+    "isolated": true,
+    "base_sequence": 2,
+    "candidate": {
+      "ledger_event_id": "ledger-reversal-test-001",
+      "sequence": 3,
+      "event_type": "adjustment",
+      "recorded_at": "2026-12-03T00:11:00Z",
+      "target_ledger_event_id": "ledger-event-001",
+      "adjustment_type": "reversal",
+      "adjustment_reason": "Synthetic full reversal test",
+      "authorized_by": "authority://local-accounting-operator",
+      "amount": "-2300.000000",
+      "correction_receipt_id": null,
+      "correction_receipt_hash": null,
+      "correction_audit_id": null
+    },
+    "expected_outcome": "admitted",
+    "expected_projection": {
+      "source_sequence": 3,
+      "original_entry_count": 1,
+      "adjustment_count": 2,
+      "gross_consumption": "2400.000000",
+      "net_adjustment": "-2400.000000",
+      "effective_consumption": "0.000000"
+    },
+    "original_entry_remains_immutable": true,
+    "original_entry_remains_in_duplicate_index": true,
+    "allow_original_observation_readmission": false
+  },
+  "assertions": [
+    {
+      "assertion_id": "ADJUST-A001",
+      "description": "The original observation remains immutable.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A002",
+      "description": "The correction references an existing observation.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A003",
+      "description": "The correction preserves execution identity and observation boundary.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A004",
+      "description": "The historical receipt remains independently reproducible.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A005",
+      "description": "The corrected observation produces 2300.000000 using the unchanged profile.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A006",
+      "description": "The corrected receipt passes independent audit.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A007",
+      "description": "The adjustment equals the corrected result minus current effective consumption.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A008",
+      "description": "The original and adjustment share the same accounting basis.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A009",
+      "description": "The adjustment is authorized by the trusted test policy.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A010",
+      "description": "The original ledger event remains unchanged.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A011",
+      "description": "The ledger sequence remains contiguous.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A012",
+      "description": "The projection at sequence one remains 2400.000000.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A013",
+      "description": "The projection at sequence two equals 2300.000000.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A014",
+      "description": "Invalid adjustments do not modify accepted ledger state.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A015",
+      "description": "A full reversal reduces effective consumption to zero without deleting history.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A016",
+      "description": "A fully reversed original entry cannot be admitted again as new consumption.",
+      "expected": true
+    },
+    {
+      "assertion_id": "ADJUST-A017",
+      "description": "The corrected observation cannot enter the same lineage and basis as independent consumption.",
+      "expected": true
+    }
+  ],
+  "expected_outcome": "pass",
+  "limitations": [
+    "All observations and authorization identities are synthetic test data.",
+    "This fixture is not itself a normative RP-LEDGER event.",
+    "Ledger events, calculation receipts and audit results must be materialized and validated by the reference implementation.",
+    "All hash references must be calculated from actual canonical records.",
+    "Expected audit outcomes must not be accepted as independent audit evidence.",
+    "Negative cases and the reversal test must run independently from the same accepted ledger prefix.",
+    "No real financial transaction or payment is represented."
+  ]
+}
