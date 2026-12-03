@@ -1,0 +1,773 @@
+{
+  "fixture_id": "RRAP-FIXTURE-009",
+  "fixture_type": "tampered_receipt",
+  "protocol": "RRAP",
+  "version": "0.1",
+  "description": "Verify detection of tampered calculation receipts, substituted observations, modified formula profiles and internally consistent but invalid calculation evidence.",
+  "references": {
+    "observation_file": "examples/basic-event.json",
+    "observation_event_id": "evt-001",
+    "registry_file": "registry/formula-profiles.json",
+    "receipt_file": "examples/calculation-receipt.json",
+    "receipt_id": "receipt-001",
+    "profile_id": "RP-E-001",
+    "profile_version": "1.0.0"
+  },
+  "baseline": {
+    "indicator": "RP-E",
+    "status": "complete",
+    "result": "2400.000000",
+    "output_unit": "RP-E",
+    "aggregation_policy": "additive",
+    "expected_audit_outcome": "verified",
+    "expected_authenticity": "not_verified"
+  },
+  "execution_policy": {
+    "run_cases_independently": true,
+    "deep_copy_baseline_before_each_case": true,
+    "require_valid_baseline_before_mutation": true,
+    "preserve_original_files": true,
+    "calculate_actual_canonical_hashes": true,
+    "reconstruct_snapshot_from_observation": true,
+    "recalculate_from_reconstructed_snapshot": true,
+    "trust_receipt_supplied_inputs": false,
+    "trust_external_audit_claims": false,
+    "allow_automatic_baseline_hash_repair": false,
+    "allow_rejected_receipt_ledger_admission": false,
+    "allow_unavailable_audit_ledger_admission": false
+  },
+  "mutation_policy": {
+    "operation": "deep_merge",
+    "replace_arrays": true,
+    "preserve_unspecified_fields": true,
+    "rehash_only_explicitly_requested_fields": true,
+    "rehash_order": [
+      "observation_hash",
+      "profile_hash",
+      "input_snapshot_hash",
+      "receipt_hash"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "TAMPER-001",
+      "category": "result_tampering",
+      "description": "Modify the calculation result without recalculating the receipt hash.",
+      "receipt_overrides": {
+        "result": "3000.000000"
+      },
+      "rehash": [],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_failed_checks": [
+          "receipt_hash"
+        ],
+        "required_error_codes": [
+          "RPA-E016"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-002",
+      "category": "rehashed_result_tampering",
+      "description": "Modify the result and recalculate the receipt hash while preserving the original observation and profile.",
+      "receipt_overrides": {
+        "result": "3000.000000"
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_passed_checks": [
+          "receipt_hash",
+          "observation_hash",
+          "profile_hash",
+          "input_snapshot_hash",
+          "observation_binding"
+        ],
+        "required_failed_checks": [
+          "calculation_reproduction"
+        ],
+        "required_error_codes": [
+          "RPA-E018"
+        ],
+        "independently_recalculated_result": "2400.000000",
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-003",
+      "category": "observation_tampering",
+      "description": "Modify an independently resolved observation while keeping the original calculation receipt.",
+      "observation_overrides": {
+        "metrics": {
+          "input_tokens": {
+            "value": 1500
+          }
+        }
+      },
+      "rehash": [],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_failed_checks": [
+          "observation_hash"
+        ],
+        "required_error_codes": [
+          "RPA-E013"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-004",
+      "category": "snapshot_tampering",
+      "description": "Modify the normalized input snapshot without updating its hash.",
+      "receipt_overrides": {
+        "input_snapshot": {
+          "inputs": {
+            "input_tokens": {
+              "value": 500
+            }
+          }
+        }
+      },
+      "rehash": [],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_failed_checks": [
+          "input_snapshot_hash"
+        ],
+        "required_error_codes": [
+          "RPA-E014"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-005",
+      "category": "rehashed_snapshot_substitution",
+      "description": "Substitute a calculation input, modify the result consistently and regenerate both snapshot and receipt hashes.",
+      "receipt_overrides": {
+        "input_snapshot": {
+          "inputs": {
+            "input_tokens": {
+              "value": 500
+            }
+          }
+        },
+        "result": "1900.000000"
+      },
+      "rehash": [
+        "input_snapshot_hash",
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_passed_checks": [
+          "observation_hash",
+          "profile_hash",
+          "input_snapshot_hash",
+          "receipt_hash"
+        ],
+        "required_failed_checks": [
+          "observation_binding",
+          "calculation_reproduction"
+        ],
+        "required_error_codes": [
+          "RPA-E017",
+          "RPA-E018"
+        ],
+        "independently_recalculated_result": "2400.000000",
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-006",
+      "category": "profile_tampering",
+      "description": "Modify the resolved formula expression while preserving its identifier, version and original receipt hash references.",
+      "profile_overrides": {
+        "expression": {
+          "op": "add",
+          "args": [
+            {
+              "op": "multiply",
+              "args": [
+                {
+                  "coefficient": "w_input"
+                },
+                {
+                  "field": "input_tokens"
+                }
+              ]
+            },
+            {
+              "op": "multiply",
+              "args": [
+                {
+                  "coefficient": "w_output"
+                },
+                {
+                  "field": "visible_output_tokens"
+                }
+              ]
+            },
+            {
+              "op": "multiply",
+              "args": [
+                {
+                  "coefficient": "w_reasoning"
+                },
+                {
+                  "field": "reasoning_tokens"
+                }
+              ]
+            },
+            {
+              "op": "multiply",
+              "args": [
+                {
+                  "coefficient": "w_tool_call"
+                },
+                {
+                  "field": "tool_calls"
+                }
+              ]
+            },
+            {
+              "constant": "100"
+            }
+          ]
+        }
+      },
+      "rehash": [],
+      "expected": {
+        "audit_outcome": "rejected",
+        "acceptable_error_codes": [
+          "RPA-E008",
+          "RPA-E009",
+          "RPA-E015"
+        ],
+        "minimum_matching_error_codes": 1,
+        "original_profile_preserved": true,
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-007",
+      "category": "profile_version_substitution",
+      "description": "Attempt to verify a historical receipt using a different registered formula version.",
+      "resolved_profile_override": {
+        "profile_id": "RP-E-001",
+        "profile_version": "1.1.0"
+      },
+      "rehash": [],
+      "expected": {
+        "audit_outcome": "rejected",
+        "acceptable_error_codes": [
+          "RPA-E009",
+          "RPA-E015",
+          "RPA-E021"
+        ],
+        "minimum_matching_error_codes": 1,
+        "automatic_latest_version_substitution_allowed": false,
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-008",
+      "category": "measurement_completeness_tampering",
+      "description": "Misrepresent provider-reported inputs as directly measured inputs.",
+      "receipt_overrides": {
+        "measurement_completeness": {
+          "required_count": 4,
+          "known_count": 4,
+          "unknown_fields": [],
+          "estimated_fields": [],
+          "provider_reported_fields": [],
+          "measured_fields": [
+            "input_tokens",
+            "visible_output_tokens",
+            "reasoning_tokens",
+            "tool_calls"
+          ]
+        }
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_passed_checks": [
+          "receipt_hash",
+          "calculation_reproduction"
+        ],
+        "required_failed_checks": [
+          "measurement_completeness"
+        ],
+        "required_error_codes": [
+          "RPA-E022"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-009",
+      "category": "boundary_tampering",
+      "description": "Expand an input observation boundary from self-only coverage to inclusive coverage.",
+      "receipt_overrides": {
+        "input_snapshot": {
+          "effective_boundaries": {
+            "input_tokens": {
+              "coverage": "inclusive",
+              "description": "Modified inclusive execution boundary"
+            }
+          }
+        }
+      },
+      "rehash": [
+        "input_snapshot_hash",
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_passed_checks": [
+          "input_snapshot_hash",
+          "receipt_hash"
+        ],
+        "required_failed_checks": [
+          "observation_binding"
+        ],
+        "required_error_codes": [
+          "RPA-E017"
+        ],
+        "independently_recalculated_result": "2400.000000",
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-010",
+      "category": "provenance_tampering",
+      "description": "Replace the original tool-call measurement provenance with fabricated provenance.",
+      "receipt_overrides": {
+        "input_snapshot": {
+          "effective_provenance": {
+            "tool_calls": {
+              "metric_provenance": {
+                "source_id": "monitor://unverified-source",
+                "method": "fabricated-counter",
+                "reference": null,
+                "observed_at": "2026-12-03T00:00:05Z"
+              }
+            }
+          }
+        }
+      },
+      "rehash": [
+        "input_snapshot_hash",
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_passed_checks": [
+          "input_snapshot_hash",
+          "receipt_hash"
+        ],
+        "required_failed_checks": [
+          "observation_binding"
+        ],
+        "required_error_codes": [
+          "RPA-E017"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-011",
+      "category": "aggregation_policy_tampering",
+      "description": "Alter the aggregation policy of the RP-E receipt.",
+      "receipt_overrides": {
+        "aggregation_policy": "non_additive"
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_failed_checks": [
+          "receipt_structure"
+        ],
+        "required_error_codes": [
+          "RPA-E002"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-012",
+      "category": "unit_tampering",
+      "description": "Represent an experimental RP-E result as physical energy in joules.",
+      "receipt_overrides": {
+        "output_unit": "J"
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_failed_checks": [
+          "receipt_structure"
+        ],
+        "required_error_codes": [
+          "RPA-E002"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-013",
+      "category": "calibration_metadata_tampering",
+      "description": "Falsely represent an uncalibrated experimental profile as calibrated.",
+      "receipt_overrides": {
+        "calibration_scope": {
+          "status": "calibrated",
+          "evidence_ref": "synthetic://fabricated-calibration-evidence"
+        }
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_passed_checks": [
+          "receipt_hash",
+          "calculation_reproduction"
+        ],
+        "required_failed_checks": [
+          "calculation_metadata"
+        ],
+        "required_error_codes": [
+          "RPA-E021"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-014",
+      "category": "calculation_status_tampering",
+      "description": "Replace a complete calculation with a structurally valid but incorrect unavailable result.",
+      "receipt_overrides": {
+        "status": "unavailable",
+        "result": null,
+        "reason": "division_by_zero"
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_passed_checks": [
+          "receipt_hash",
+          "observation_binding"
+        ],
+        "required_failed_checks": [
+          "calculation_reproduction"
+        ],
+        "required_error_codes": [
+          "RPA-E019"
+        ],
+        "independently_recalculated_status": "complete",
+        "independently_recalculated_result": "2400.000000",
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-015",
+      "category": "unsupported_substitution",
+      "description": "Introduce a substituted reasoning token value into a strict calculation receipt.",
+      "receipt_overrides": {
+        "substitutions": {
+          "reasoning_tokens": 0
+        }
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "acceptable_error_codes": [
+          "RPA-E002",
+          "RPA-E023"
+        ],
+        "minimum_matching_error_codes": 1,
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-016",
+      "category": "unsupported_omission",
+      "description": "Declare a required field omitted under the strict missing-value policy.",
+      "receipt_overrides": {
+        "omitted_fields": [
+          "reasoning_tokens"
+        ]
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "expected": {
+        "audit_outcome": "rejected",
+        "acceptable_error_codes": [
+          "RPA-E002",
+          "RPA-E023"
+        ],
+        "minimum_matching_error_codes": 1,
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-017",
+      "category": "receipt_hash_tampering",
+      "description": "Replace the receipt hash with an incorrect but syntactically valid SHA-256 value.",
+      "receipt_overrides": {
+        "receipt_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "rehash": [],
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_failed_checks": [
+          "receipt_hash"
+        ],
+        "required_error_codes": [
+          "RPA-E016"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-018",
+      "category": "missing_historical_observation",
+      "description": "The original observation cannot be resolved during historical verification.",
+      "resolution_context": {
+        "observation_available": false,
+        "profile_available": true
+      },
+      "rehash": [],
+      "expected": {
+        "audit_outcome": "unavailable",
+        "required_error_codes": [
+          "RPA-E005"
+        ],
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-019",
+      "category": "missing_historical_profile",
+      "description": "The exact historical formula profile cannot be resolved.",
+      "resolution_context": {
+        "observation_available": true,
+        "profile_available": false
+      },
+      "rehash": [],
+      "expected": {
+        "audit_outcome": "unavailable",
+        "required_error_codes": [
+          "RPA-E007"
+        ],
+        "automatic_latest_version_substitution_allowed": false,
+        "ledger_eligible": false
+      }
+    },
+    {
+      "case_id": "TAMPER-020",
+      "category": "untrusted_audit_claim",
+      "description": "Attempt ledger admission using a fabricated external verified audit result for a tampered receipt.",
+      "receipt_overrides": {
+        "result": "3000.000000"
+      },
+      "rehash": [
+        "receipt_hash"
+      ],
+      "external_audit_claim": {
+        "verifier_id": "verifier://untrusted-external",
+        "outcome": "verified",
+        "authenticity": "not_verified"
+      },
+      "external_audit_claim_trusted": false,
+      "expected": {
+        "audit_outcome": "rejected",
+        "required_error_codes": [
+          "RPA-E018"
+        ],
+        "external_audit_claim_accepted": false,
+        "ledger_eligible": false,
+        "ledger_admission": "rejected"
+      }
+    }
+  ],
+  "integrity_control": {
+    "case_id": "TAMPER-CONTROL-001",
+    "description": "Verify the unchanged baseline receipt using the original observation and exact historical profile.",
+    "observation_overrides": {},
+    "profile_overrides": {},
+    "receipt_overrides": {},
+    "rehash": [],
+    "expected": {
+      "audit_outcome": "verified",
+      "required_passed_checks": [
+        "receipt_structure",
+        "observation_validation",
+        "profile_validation",
+        "observation_hash",
+        "input_snapshot_hash",
+        "profile_hash",
+        "receipt_hash",
+        "observation_binding",
+        "calculation_reproduction",
+        "calculation_metadata",
+        "measurement_completeness"
+      ],
+      "independently_recalculated_result": "2400.000000",
+      "authenticity": "not_verified",
+      "eligible_for_further_ledger_checks": true
+    }
+  },
+  "trust_boundary_control": {
+    "case_id": "TAMPER-CONTROL-002",
+    "category": "coordinated_record_replacement",
+    "description": "Demonstrate that unkeyed hashes and deterministic recalculation cannot independently authenticate a coordinated replacement of all trusted reference records.",
+    "mode": "isolated_theoretical_control",
+    "replace_observation": true,
+    "reconstruct_snapshot": true,
+    "recalculate_result": true,
+    "regenerate_all_hashes": true,
+    "remove_original_trust_reference": true,
+    "external_anchor_available": false,
+    "expected": {
+      "internal_consistency_may_be_verified": true,
+      "coordinated_replacement_detection_guaranteed": false,
+      "observation_authenticity_verified": false,
+      "authenticity": "not_verified",
+      "external_trust_required": true,
+      "ledger_admission_from_consistency_alone": false
+    }
+  },
+  "assertions": [
+    {
+      "assertion_id": "TAMPER-A001",
+      "description": "The unchanged baseline must pass verification before mutation tests are executed.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A002",
+      "description": "Modification of a calculation result without rehashing is detected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A003",
+      "description": "Rehashing a modified calculation result does not bypass independent recalculation.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A004",
+      "description": "Modification of an independently resolved observation is detected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A005",
+      "description": "Modification of the normalized input snapshot is detected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A006",
+      "description": "A rehashed substituted input snapshot fails observation binding.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A007",
+      "description": "Formula profile mutation under an existing identity is detected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A008",
+      "description": "A different formula version cannot replace the historical version.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A009",
+      "description": "Measurement completeness is reconstructed independently.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A010",
+      "description": "Observation boundary mutation is detected even when the numeric result is unchanged.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A011",
+      "description": "Measurement provenance mutation is detected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A012",
+      "description": "Invalid aggregation policy and output unit are rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A013",
+      "description": "False calibration metadata is rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A014",
+      "description": "Incorrect calculation status is detected by independent reproduction.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A015",
+      "description": "Unsupported substitutions and omissions are rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A016",
+      "description": "Missing historical evidence produces unavailable rather than a false verification claim.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A017",
+      "description": "An untrusted external audit claim cannot authorize ledger admission.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A018",
+      "description": "Rejected and unavailable audit outcomes cannot authorize standard ledger admission.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A019",
+      "description": "Original observations, profiles and receipts remain unchanged after all tests.",
+      "expected": true
+    },
+    {
+      "assertion_id": "TAMPER-A020",
+      "description": "Internal consistency verification is not represented as source authenticity verification.",
+      "expected": true
+    }
+  ],
+  "expected_outcome": "pass",
+  "limitations": [
+    "This fixture is not itself a normative RP-AUDIT calculation receipt.",
+    "All mutations are synthetic integrity test operations.",
+    "All hash calculations must use actual canonical records.",
+    "The baseline receipt must be independently verified before mutation tests.",
+    "A baseline verification failure must fail the test suite rather than trigger silent hash repair.",
+    "Required check assertions assume diagnostic verification that continues when safe dependencies remain available.",
+    "Expected audit outcomes are assertions and not trusted verification evidence.",
+    "Unavailable historical evidence is distinct from demonstrated tampering.",
+    "SHA-256 hashes do not independently authenticate the origin of a record.",
+    "Coordinated replacement of all records may require signatures, trusted archives or external anchoring to detect.",
+    "Digital signatures and external anchoring are outside the mandatory scope of RRAP v0.1."
+  ]
+}
