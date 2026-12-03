@@ -1,0 +1,275 @@
+name: RRAP Validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  validate:
+
+    name: RRAP Validation (Python ${{ matrix.python-version }})
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version:
+          - "3.11"
+          - "3.12"
+          - "3.13"
+
+    env:
+      PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      TZ: UTC
+
+    steps:
+
+      # ======================================================
+      # 1. Checkout Repository
+      # ======================================================
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # ======================================================
+      # 2. Python Environment
+      # ======================================================
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Display Python environment
+        run: |
+          python --version
+          python -m pip --version
+
+      # ======================================================
+      # 3. Install Dependencies
+      # ======================================================
+
+      - name: Install validation dependencies
+        run: |
+          python -m pip install "jsonschema>=4.18,<5"
+          python -m pip check
+
+      # ======================================================
+      # 4. Repository Structure Validation
+      # ======================================================
+
+      - name: Verify required repository files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          required_files=(
+            "README.md"
+
+            "specs/rrap-v0.1.md"
+            "specs/rp-log-v0.1.md"
+            "specs/rp-formula-v0.1.md"
+            "specs/rp-audit-v0.1.md"
+            "specs/rp-ledger-v0.1.md"
+
+            "schemas/reasoning-event.schema.json"
+            "schemas/formula-profile.schema.json"
+            "schemas/calculation-receipt.schema.json"
+            "schemas/ledger-event.schema.json"
+
+            "registry/formula-profiles.json"
+
+            "examples/basic-event.json"
+            "examples/agent-event.json"
+            "examples/unknown-resource.json"
+            "examples/failed-event.json"
+            "examples/calculation-receipt.json"
+            "examples/formula-version-change.json"
+            "examples/ledger-adjustment.json"
+            "examples/duplicate-event.json"
+            "examples/tampered-receipt.json"
+            "examples/invalid-event.json"
+
+            "sql/schema.sql"
+            "sql/views.sql"
+            "sql/audit-protection.sql"
+
+            "scripts/validate.py"
+            "tests/test_accounting.py"
+
+            ".github/workflows/validate.yml"
+          )
+
+          missing=0
+
+          for file in "${required_files[@]}"; do
+
+            if [[ -s "$file" ]]; then
+              echo "[PASS] $file"
+            else
+              echo "[FAIL] Missing or empty: $file"
+              missing=1
+            fi
+
+          done
+
+          if [[ "$missing" -ne 0 ]]; then
+            echo "Repository structure validation failed."
+            exit 1
+          fi
+
+          echo "Repository structure validation passed."
+
+      # ======================================================
+      # 5. Python Syntax Validation
+      # ======================================================
+
+      - name: Validate Python syntax
+        run: |
+          python -m py_compile \
+            scripts/validate.py \
+            tests/test_accounting.py
+
+      # ======================================================
+      # 6. Strict JSON Validation
+      # ======================================================
+
+      - name: Validate JSON files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.validate import strict_loads
+
+          directories = [
+              Path("schemas"),
+              Path("registry"),
+              Path("examples"),
+          ]
+
+          count = 0
+
+          for directory in directories:
+              for path in sorted(directory.rglob("*.json")):
+                  strict_loads(path.read_bytes())
+                  count += 1
+                  print(f"[PASS] {path}")
+
+          if count < 15:
+              raise RuntimeError(
+                  f"Expected at least 15 JSON files, found {count}"
+              )
+
+          print(f"Validated JSON files: {count}")
+          PY
+
+      # ======================================================
+      # 7. JSON Schema Validation
+      # ======================================================
+
+      - name: Validate JSON Schema definitions
+        run: |
+          python - <<'PY'
+          from scripts.validate import (
+              SCHEMA_FILES,
+              get_schema_validator,
+          )
+
+          for schema_type in SCHEMA_FILES:
+              get_schema_validator(schema_type)
+              print(f"[PASS] Schema: {schema_type}")
+
+          print("All configured schema definitions validated.")
+          PY
+
+      # ======================================================
+      # 8. Reference Protocol Validation
+      # ======================================================
+
+      - name: Run RRAP reference validator
+        run: |
+          python scripts/validate.py
+
+      # ======================================================
+      # 9. Unit Tests
+      # ======================================================
+
+      - name: Run accounting unit tests
+        run: |
+          python -m unittest discover \
+            -s tests \
+            -p "test_*.py" \
+            -v
+
+      # ======================================================
+      # 10. Fixture Integrity Check
+      #
+      # Confirm that validation has not modified
+      # tracked specifications, schemas or examples.
+      # ======================================================
+
+      - name: Verify repository immutability
+        if: ${{ always() }}
+        run: |
+          git diff --exit-code HEAD -- \
+            README.md \
+            specs/ \
+            schemas/ \
+            registry/ \
+            examples/ \
+            sql/ \
+            scripts/ \
+            tests/ \
+            .github/workflows/
+
+      # ======================================================
+      # 11. Validation Summary
+      # ======================================================
+
+      - name: Write validation summary
+        if: ${{ always() }}
+        env:
+          VALIDATION_STATUS: ${{ job.status }}
+          PYTHON_VERSION: ${{ matrix.python-version }}
+        shell: bash
+        run: |
+          {
+            echo "## RRAP v0.1 Reference Validation"
+            echo ""
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Python | ${PYTHON_VERSION} |"
+            echo "| Result | ${VALIDATION_STATUS} |"
+            echo "| Protocol | RRAP v0.1 |"
+            echo "| Canonicalization | RP-CANON-001 |"
+            echo "| Arithmetic | Decimal / scaled integers |"
+            echo ""
+            echo "### Validation scope"
+            echo ""
+            echo "- Repository structure"
+            echo "- Python syntax"
+            echo "- Strict JSON parsing"
+            echo "- JSON Schema definitions"
+            echo "- Reference protocol checks"
+            echo "- Accounting unit tests"
+            echo "- Tracked fixture immutability"
+            echo ""
+            echo "### Validation boundaries"
+            echo ""
+            echo "- PostgreSQL execution is not tested."
+            echo "- Production concurrency is not tested."
+            echo "- Source authenticity is not established."
+            echo "- Physical measurement accuracy is not established."
+            echo "- Full protocol conformance is not claimed."
+          } >> "$GITHUB_STEP_SUMMARY"
