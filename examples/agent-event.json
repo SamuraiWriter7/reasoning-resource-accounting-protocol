@@ -1,0 +1,129 @@
+{
+  "protocol": "RP-LOG",
+  "version": "0.1",
+  "event_id": "evt-002",
+  "event_type": "observation",
+  "timestamp": "2026-12-03T00:01:05Z",
+  "actor": {
+    "actor_id": "agent://example-research-agent",
+    "actor_type": "ai_agent"
+  },
+  "execution": {
+    "execution_id": "exec-002",
+    "parent_execution_id": null,
+    "session_id": "session-002",
+    "scope": "agent_task",
+    "started_at": "2026-12-03T00:01:00Z",
+    "ended_at": "2026-12-03T00:01:05Z",
+    "outcome": "success"
+  },
+  "source": {
+    "source_id": "runtime://example-agent-runtime",
+    "source_type": "agent_runtime",
+    "model_id": "example-model",
+    "hardware_id": "example-accelerator-001"
+  },
+  "boundary": {
+    "boundary_id": "boundary-002",
+    "coverage": "self_only",
+    "description": "Single agent task with directly attributed resource observations",
+    "observed_from": "2026-12-03T00:01:00Z",
+    "observed_until": "2026-12-03T00:01:05Z"
+  },
+  "metrics": {
+    "input_tokens": {
+      "value": 1000,
+      "state": "provider_reported",
+      "unit": "token",
+      "provenance": {
+        "source_id": "provider://example",
+        "method": "provider-usage-report",
+        "reference": null,
+        "observed_at": "2026-12-03T00:01:05Z"
+      }
+    },
+    "visible_output_tokens": {
+      "value": 400,
+      "state": "provider_reported",
+      "unit": "token",
+      "provenance": {
+        "source_id": "provider://example",
+        "method": "provider-usage-report",
+        "reference": null,
+        "observed_at": "2026-12-03T00:01:05Z"
+      }
+    },
+    "reasoning_tokens": {
+      "value": 200,
+      "state": "provider_reported",
+      "unit": "token",
+      "provenance": {
+        "source_id": "provider://example",
+        "method": "provider-usage-report",
+        "reference": null,
+        "observed_at": "2026-12-03T00:01:05Z"
+      }
+    },
+    "latency_ms": {
+      "value": 5000,
+      "state": "measured",
+      "unit": "ms",
+      "provenance": {
+        "source_id": "runtime://example-agent-runtime",
+        "method": "monotonic-clock",
+        "reference": null,
+        "observed_at": "2026-12-03T00:01:05Z"
+      }
+    },
+    "tool_calls": {
+      "value": 3,
+      "state": "measured",
+      "unit": "count",
+      "provenance": {
+        "source_id": "runtime://example-agent-runtime",
+        "method": "direct-invocation-counter",
+        "reference": null,
+        "observed_at": "2026-12-03T00:01:05Z"
+      }
+    },
+    "accelerator_seconds": {
+      "value": 2,
+      "state": "measured",
+      "unit": "device-second",
+      "provenance": {
+        "source_id": "monitor://example-accelerator-001",
+        "method": "exclusive-device-allocation-duration",
+        "reference": null,
+        "observed_at": "2026-12-03T00:01:05Z"
+      }
+    },
+    "energy_joule": {
+      "value": 125.5,
+      "state": "measured",
+      "unit": "J",
+      "provenance": {
+        "source_id": "monitor://example-accelerator-001",
+        "method": "direct-energy-meter",
+        "reference": null,
+        "observed_at": "2026-12-03T00:01:05Z"
+      },
+      "boundary_override": {
+        "boundary_id": "boundary-002-energy",
+        "coverage": "partial",
+        "description": "Energy consumed by the exclusively allocated accelerator during its two-second allocation; excludes CPU, network and external tool execution",
+        "observed_from": "2026-12-03T00:01:01Z",
+        "observed_until": "2026-12-03T00:01:03Z"
+      }
+    }
+  },
+  "measurement_semantics": {
+    "tokenizer_id": "example-tokenizer",
+    "token_definition_id": "example-token-definition-v1",
+    "token_overlap": "disjoint",
+    "latency_scope": "end_to_end",
+    "tool_call_scope": "direct_only",
+    "accelerator_attribution": "exclusive allocation of one accelerator for two device-seconds within the agent task",
+    "energy_boundary": "exclusive-accelerator-allocation"
+  },
+  "related_event_ids": []
+}
