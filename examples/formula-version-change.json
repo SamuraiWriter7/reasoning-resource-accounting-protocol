@@ -1,0 +1,239 @@
+{
+  "fixture_id": "RRAP-FIXTURE-006",
+  "fixture_type": "formula_version_change",
+  "protocol": "RRAP",
+  "version": "0.1",
+  "description": "Verify historical reproducibility and accounting isolation when different versions of a formula profile are applied to the same observation.",
+  "references": {
+    "observation_file": "examples/basic-event.json",
+    "observation_event_id": "evt-001",
+    "registry_file": "registry/formula-profiles.json",
+    "historical_receipt_file": "examples/calculation-receipt.json",
+    "historical_receipt_id": "receipt-001"
+  },
+  "shared_inputs": {
+    "input_tokens": 1000,
+    "visible_output_tokens": 400,
+    "reasoning_tokens": 200,
+    "tool_calls": 0
+  },
+  "baseline": {
+    "profile_id": "RP-E-001",
+    "profile_version": "1.0.0",
+    "profile_hash": "sha256:8fef7636024a89f2649be380b3a1815a4936df68e76940762ed26f8596ccc11f",
+    "lifecycle_status": "active",
+    "expected_coefficients": {
+      "w_input": "1",
+      "w_output": "2",
+      "w_reasoning": "3",
+      "w_tool_call": "50"
+    },
+    "expected_calculation": {
+      "indicator": "RP-E",
+      "status": "complete",
+      "result": "2400.000000",
+      "output_unit": "RP-E",
+      "reason": null,
+      "aggregation_policy": "additive"
+    },
+    "expected_audit_outcome": "verified"
+  },
+  "revised": {
+    "profile_id": "RP-E-001",
+    "profile_version": "1.1.0",
+    "profile_hash": "sha256:ec04a1e9b07e57cba89eaec8b996baccb86d60136339f649b6b891e5bc9b4a2b",
+    "lifecycle_status": "test_only",
+    "expected_coefficients": {
+      "w_input": "1",
+      "w_output": "2.5",
+      "w_reasoning": "4",
+      "w_tool_call": "50"
+    },
+    "expected_calculation": {
+      "indicator": "RP-E",
+      "status": "complete",
+      "result": "2800.000000",
+      "output_unit": "RP-E",
+      "reason": null,
+      "aggregation_policy": "additive"
+    },
+    "expected_audit_outcome": "verified"
+  },
+  "expected_measurement_completeness": {
+    "required_count": 4,
+    "known_count": 4,
+    "unknown_fields": [],
+    "estimated_fields": [],
+    "provider_reported_fields": [
+      "input_tokens",
+      "visible_output_tokens",
+      "reasoning_tokens"
+    ],
+    "measured_fields": [
+      "tool_calls"
+    ]
+  },
+  "expected_comparison": {
+    "baseline_result": "2400.000000",
+    "revised_result": "2800.000000",
+    "absolute_difference": "400.000000",
+    "relative_difference_percent": "16.666667",
+    "difference_is_profile_induced": true,
+    "difference_is_observed_resource_increase": false,
+    "observation_hash_equal": true,
+    "input_snapshot_hash_equal": true,
+    "profile_hash_equal": false,
+    "receipt_hash_equal": false,
+    "accounting_basis_hash_equal": false,
+    "cross_version_aggregation_allowed": false
+  },
+  "historical_reproduction": {
+    "receipt_id": "receipt-001",
+    "required_profile_id": "RP-E-001",
+    "required_profile_version": "1.0.0",
+    "expected_result": "2400.000000",
+    "expected_audit_outcome": "verified",
+    "allow_latest_version_substitution": false,
+    "allow_historical_profile_mutation": false,
+    "allow_historical_receipt_mutation": false
+  },
+  "revised_receipt_generation": {
+    "receipt_id": "receipt-version-change-001",
+    "created_at": "2026-12-03T00:04:00Z",
+    "observation_event_id": "evt-001",
+    "profile_id": "RP-E-001",
+    "profile_version": "1.1.0",
+    "normalization_version": "RP-NORM-001",
+    "canonicalization": "RP-CANON-001",
+    "hash_algorithm": "sha256",
+    "allow_explicit_test_profile_selection": true,
+    "expected_result": "2800.000000",
+    "expected_status": "complete",
+    "expected_audit_outcome": "verified"
+  },
+  "accounting_isolation": {
+    "ledger_id": "ledger-version-test-001",
+    "accounting_scope_id": "scope-version-test-001",
+    "baseline_basis": {
+      "indicator": "RP-E",
+      "output_unit": "RP-E",
+      "profile_id": "RP-E-001",
+      "profile_version": "1.0.0",
+      "calibration_scope_id": "experimental-reference"
+    },
+    "revised_basis": {
+      "indicator": "RP-E",
+      "output_unit": "RP-E",
+      "profile_id": "RP-E-001",
+      "profile_version": "1.1.0",
+      "calibration_scope_id": "experimental-reference"
+    },
+    "expected_separate_projections": [
+      {
+        "profile_id": "RP-E-001",
+        "profile_version": "1.0.0",
+        "effective_consumption": "2400.000000"
+      },
+      {
+        "profile_id": "RP-E-001",
+        "profile_version": "1.1.0",
+        "effective_consumption": "2800.000000"
+      }
+    ],
+    "forbidden_aggregation": {
+      "attempted_combined_total": "5200.000000",
+      "expected_outcome": "rejected",
+      "expected_error": "RPL-E013"
+    }
+  },
+  "registry_expectations": {
+    "default_profile_id": "RP-E-001",
+    "default_profile_version": "1.0.0",
+    "historical_profile_available": true,
+    "revised_profile_available": true,
+    "revised_profile_test_only": true,
+    "allow_automatic_latest_version_selection": false,
+    "allow_test_profile_as_default": false,
+    "allow_conflicting_profile_identity": false
+  },
+  "assertions": [
+    {
+      "assertion_id": "VERSION-A001",
+      "description": "The original observation remains unchanged.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A002",
+      "description": "Both formula profile versions remain independently resolvable.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A003",
+      "description": "The baseline profile produces 2400.000000.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A004",
+      "description": "The revised profile produces 2800.000000.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A005",
+      "description": "The historical receipt remains reproducible after the revised profile is registered.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A006",
+      "description": "The observation hash is identical across both calculations.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A007",
+      "description": "The normalized input snapshot hash is identical across both calculations.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A008",
+      "description": "The formula profile hashes differ.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A009",
+      "description": "The calculation receipt hashes differ.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A010",
+      "description": "Replacing the historical formula with the revised formula is rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A011",
+      "description": "The two profile versions produce distinct accounting basis hashes.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A012",
+      "description": "Cross-version accounting aggregation is rejected.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A013",
+      "description": "The test-only profile does not replace the default profile.",
+      "expected": true
+    },
+    {
+      "assertion_id": "VERSION-A014",
+      "description": "Conflicting content under an existing profile identity is rejected.",
+      "expected": true
+    }
+  ],
+  "expected_outcome": "pass",
+  "limitations": [
+    "The formula coefficients are synthetic and uncalibrated.",
+    "The revised profile is registered for testing purposes only.",
+    "The numerical difference does not represent additional observed resource consumption.",
+    "Separate accounting projections must not be interpreted as independent physical consumption.",
+    "This fixture defines expected outcomes and does not independently establish that an implementation has passed validation."
+  ]
+}
